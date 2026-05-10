@@ -15,6 +15,9 @@ from .core import (
     list_agents,
     render_agent_interview,
     render_self_checks,
+    render_subconscious_assessment,
+    render_subconscious_criteria,
+    render_subconscious_template,
     roadmap,
     run_checks,
     scaffold,
@@ -52,6 +55,19 @@ def build_parser() -> argparse.ArgumentParser:
 
     scaffold_parser = subparsers.add_parser("scaffold-plan", help="show the planned scaffold for an agent")
     scaffold_parser.add_argument("name")
+
+    subconscious_parser = subparsers.add_parser(
+        "subconscious",
+        help="optional primitive for judgment-shaped agents — gating, template, per-agent fit",
+    )
+    subconscious_sub = subconscious_parser.add_subparsers(dest="subconscious_command", required=True)
+    subconscious_sub.add_parser("criteria", help="show gating criteria for adopting the subconscious primitive")
+    subconscious_sub.add_parser("template", help="show the minimum ingredients of the subconscious primitive")
+    assess_parser = subconscious_sub.add_parser(
+        "assess",
+        help="recommend whether an agent should adopt the subconscious; omit name to assess all known agents",
+    )
+    assess_parser.add_argument("name", nargs="?", help="agent name; omit to assess all known agents")
 
     scaffold_write_parser = subparsers.add_parser("scaffold", help="dry-run or write a starter agent repo")
     scaffold_write_parser.add_argument("name")
@@ -121,6 +137,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"repo: {agent.repo}")
             print(f"status: {agent.status}")
             print(f"next: {agent.next_action}")
+            return 0
+
+    if args.command == "subconscious":
+        if args.subconscious_command == "criteria":
+            print(render_subconscious_criteria())
+            return 0
+        if args.subconscious_command == "template":
+            print(render_subconscious_template())
+            return 0
+        if args.subconscious_command == "assess":
+            print(render_subconscious_assessment(args.name))
             return 0
 
     if args.command == "scaffold-plan":

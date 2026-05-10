@@ -157,6 +157,42 @@ AGENTS: tuple[AgentSpec, ...] = (
 )
 
 
+SUBCONSCIOUS_GATING_CRITERIA = (
+    "agent does judgment work — applies rules, principles, encoded preferences",
+    "agent has a corrections stream — humans actively correct or refine its output over time",
+    "agent has stable long-term preferences to align with — visionlog, north stars, stakeholder model, or documented principles",
+    "agent runs across days/weeks of usage so accumulated experience can compound",
+    "agent is NOT a primitive whose value is determinism (secrets, retrieval, identity, communication)",
+)
+
+
+SUBCONSCIOUS_PRIMITIVE_INGREDIENTS = (
+    "observation store: append-only jsonl of (assistant_claim, user_correction, scenario_signature, classification, local_categories) records",
+    "fixed scenario-shape vocabulary: ~10 stable kebab-case tags so observations cluster reliably across runs",
+    "selection function: per-(scenario_shape, rule) utility scores derived from observations with time-decay",
+    "terse priority hint: a single-line emphasis cue in the agent's reasoning prompt — never duplicated rule bodies",
+    "proposal queue: human-gated path for promoting recurring patterns to hand-authored rules",
+    "broad miner: optional capture of any user-turn after a substantive claim, not only correction-shaped pushback",
+    "off-path operation: classification + indexing run as batch admin commands, not on the request path",
+    "camouflage discipline: outputs draw entirely from canonical rules + memory; subconscious shapes selection, never invents content",
+)
+
+
+SUBCONSCIOUS_FIT: dict[str, tuple[str, str]] = {
+    # name -> (recommendation, reasoning)
+    "reeves": ("fit", "chief-of-staff routing decisions are judgment work; corrections come from Daniel; long-term plan is the cockpit fleet"),
+    "leinad": ("fit", "first instance of the pattern; adversarial judgment is the canonical use case"),
+    "scry": ("fit", "judgment miner by name; outputs are exactly what the subconscious learns from"),
+    "kai": ("fit", "founder multitool — recommendations across domains have revealable preferences"),
+    "surfari": ("evaluate", "depends on whether output is recommendation (fits) or pure retrieval (skip); interview to decide"),
+    "felix": ("evaluate", "agent-builder could learn Daniel's scaffolding preferences eventually, but premature until felix has more usage"),
+    "kids": ("evaluate", "family operations have a different pressure shape than agent corrections; interview to decide"),
+    "knox": ("skip", "secrets and access must be deterministic; learned drift would be a security regression"),
+    "capcom": ("skip", "communicator is operations-shaped; no judgment to bias and no corrections stream to learn from"),
+    "dewey": ("skip", "retrieval should be deterministic; biased retrieval is a quality bug, not a feature"),
+}
+
+
 STANDARD_AGENT_REQUIREMENTS = (
     "public or private repository visibility chosen explicitly",
     "setup-first discipline: agent setup is the highest-leverage decision in the stack",
@@ -202,6 +238,87 @@ def find_agent(name: str) -> AgentSpec:
 
 def standards() -> tuple[str, ...]:
     return STANDARD_AGENT_REQUIREMENTS
+
+
+@dataclass(frozen=True)
+class SubconsciousAssessment:
+    name: str
+    recommendation: str  # fit | evaluate | skip
+    reasoning: str
+
+
+def subconscious_criteria() -> tuple[str, ...]:
+    """Gating criteria for whether an agent should have a subconscious primitive."""
+    return SUBCONSCIOUS_GATING_CRITERIA
+
+
+def subconscious_primitive_ingredients() -> tuple[str, ...]:
+    """The minimum ingredients an agent's subconscious should include."""
+    return SUBCONSCIOUS_PRIMITIVE_INGREDIENTS
+
+
+def assess_subconscious_fit(name: str) -> SubconsciousAssessment:
+    """Recommend whether an agent should adopt the subconscious primitive."""
+    normalized = name.lower().strip()
+    rec, reason = SUBCONSCIOUS_FIT.get(
+        normalized,
+        ("evaluate", "agent not in known registry; run `felix interview` first and apply the gating criteria"),
+    )
+    return SubconsciousAssessment(name=normalized, recommendation=rec, reasoning=reason)
+
+
+def render_subconscious_criteria() -> str:
+    lines = [
+        "Subconscious gating criteria (an agent should adopt the primitive only if MOST of these hold)",
+        "",
+    ]
+    for item in SUBCONSCIOUS_GATING_CRITERIA:
+        lines.append(f"- {item}")
+    lines.extend(
+        [
+            "",
+            "Default: do NOT add the subconscious. It is an optional primitive, not a Felix standard.",
+            "Promotion to a standard requires a second proven instance beyond leinad.",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def render_subconscious_template() -> str:
+    lines = [
+        "Subconscious primitive — minimum ingredients for an agent that adopts it",
+        "",
+    ]
+    for item in SUBCONSCIOUS_PRIMITIVE_INGREDIENTS:
+        lines.append(f"- {item}")
+    lines.extend(
+        [
+            "",
+            "Reference implementation: leinad's wiki/leinad/raw/subconscious/ + leinad/subconscious.py + leinad/subconscious_index.py.",
+            "Storage convention: <repo>/wiki/<agent>/raw/subconscious/{observations.jsonl,patterns.json,index.json,proposals/}.",
+            "Mechanism: terse priority hint in the agent's reasoning prompt + reordering — never duplicated rule bodies.",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def render_subconscious_assessment(name: str | None = None) -> str:
+    if name:
+        result = assess_subconscious_fit(name)
+        marker = {"fit": "ADOPT", "evaluate": "INTERVIEW", "skip": "SKIP"}.get(result.recommendation, "?")
+        return "\n".join(
+            [
+                f"Subconscious assessment for {result.name}: {marker}",
+                f"recommendation: {result.recommendation}",
+                f"reasoning: {result.reasoning}",
+            ]
+        )
+    lines = ["Subconscious fit across known agents", ""]
+    for agent in AGENTS:
+        result = assess_subconscious_fit(agent.name)
+        marker = {"fit": "ADOPT", "evaluate": "INTERVIEW", "skip": "SKIP"}.get(result.recommendation, "?")
+        lines.append(f"- {agent.name:<10} {marker:<10} {result.reasoning}")
+    return "\n".join(lines)
 
 
 def agentic_context_source() -> str:
@@ -363,6 +480,9 @@ def render_agent_template() -> str:
             "- memory stance: memory is substrate, not cognition and not an optional tool call",
             "- tool-output stance: evidence to reconcile, not verdicts to parrot",
             "- AGENTS.md: wakeup instructions for a fresh LLM entering the repo",
+            "",
+            "Optional add-ons (NOT in the default template):",
+            "- subconscious primitive: per-scenario-shape rule emphasis, learned from observed corrections; only for judgment-shaped agents that meet the gating criteria. See `felix subconscious criteria`.",
         ]
     )
     return "\n".join(lines)
@@ -565,6 +685,7 @@ def roadmap() -> str:
             "9. Run brand-safety audits so protected references do not creep into public docs, prompts, or scaffolds.",
             "10. Add repair playbooks for broken installs, stale wikis, missing tasks, and unpushed repos.",
             "11. Add an agent adapter layer so checks and repairs compose across repo/wiki/task layouts.",
+            "12. Subconscious primitive: optional layer for judgment-shaped agents only. Use `felix subconscious criteria` for gating, `felix subconscious assess <name>` for per-agent fit, `felix subconscious template` for ingredients. Reference instance is leinad. Promotion to standard requires a second proven adopter.",
         ]
     )
 
@@ -689,4 +810,12 @@ def scaffold_plan(name: str) -> str:
                 "- integrate with Felix audits and the configured router/orchestrator without becoming a general assistant",
             ]
         )
+    assessment = assess_subconscious_fit(agent_name)
+    marker = {"fit": "consider adopting", "evaluate": "interview to decide", "skip": "do not adopt"}.get(
+        assessment.recommendation, "evaluate"
+    )
+    lines.append(
+        f"- subconscious primitive: {marker} ({assessment.reasoning}). "
+        "Run `felix subconscious criteria` for gating, `felix subconscious template` for ingredients."
+    )
     return "\n".join(lines)

@@ -3,21 +3,28 @@ from pathlib import Path
 from felix.core import (
     agentic_context_source,
     agent_template_files,
+    assess_subconscious_fit,
     audit_brand_safety,
     check_commands,
     doctor,
     find_agent,
     list_agents,
+    render_agent_template,
     render_brand_safety,
     render_agent_interview,
     render_scaffold_result,
     render_self_checks,
+    render_subconscious_assessment,
+    render_subconscious_criteria,
+    render_subconscious_template,
     roadmap,
     scaffold,
     scaffold_files,
     scaffold_plan,
     self_checks,
     standards,
+    subconscious_criteria,
+    subconscious_primitive_ingredients,
 )
 
 
@@ -243,3 +250,108 @@ def test_brand_safety_ignores_binary_like_extensionless_files(tmp_path):
     binary_file.write_bytes(b"\xff\xfe\x00\x81not text")
 
     assert audit_brand_safety(tmp_path) == ()
+
+
+# ---------------------------------------------------------------------------
+# Subconscious primitive — optional addon for judgment-shaped agents.
+# ---------------------------------------------------------------------------
+
+
+def test_subconscious_criteria_lists_gating_questions():
+    text = "\n".join(subconscious_criteria())
+    assert "judgment work" in text
+    assert "corrections stream" in text
+    assert "long-term preferences" in text
+    assert "NOT a primitive whose value is determinism" in text
+
+
+def test_subconscious_primitive_lists_required_ingredients():
+    text = "\n".join(subconscious_primitive_ingredients())
+    assert "observation store" in text
+    assert "scenario-shape vocabulary" in text
+    assert "selection function" in text
+    assert "terse priority hint" in text
+    assert "proposal queue" in text
+    assert "off-path operation" in text
+    assert "camouflage discipline" in text
+
+
+def test_assess_subconscious_fit_recommends_judgment_agents():
+    for name in ("leinad", "scry", "reeves", "kai"):
+        result = assess_subconscious_fit(name)
+        assert result.recommendation == "fit", f"{name} should fit but got {result.recommendation}"
+
+
+def test_assess_subconscious_fit_skips_deterministic_agents():
+    for name in ("knox", "capcom", "dewey"):
+        result = assess_subconscious_fit(name)
+        assert result.recommendation == "skip", f"{name} should skip but got {result.recommendation}"
+
+
+def test_assess_subconscious_fit_marks_unknown_for_interview():
+    result = assess_subconscious_fit("totally-new-agent")
+    assert result.recommendation == "evaluate"
+    assert "interview" in result.reasoning.lower() or "registry" in result.reasoning.lower()
+
+
+def test_render_subconscious_criteria_says_optional_not_standard():
+    text = render_subconscious_criteria()
+    assert "optional primitive" in text
+    assert "not a Felix standard" in text
+    assert "second proven instance" in text
+
+
+def test_render_subconscious_template_references_leinad_and_storage():
+    text = render_subconscious_template()
+    assert "leinad" in text
+    assert "subconscious" in text
+    assert "observations.jsonl" in text or "observation store" in text
+
+
+def test_render_subconscious_assessment_one_agent():
+    text = render_subconscious_assessment("knox")
+    assert "knox" in text
+    assert "SKIP" in text
+    assert "deterministic" in text
+
+
+def test_render_subconscious_assessment_all_agents_when_no_name():
+    text = render_subconscious_assessment(None)
+    assert "leinad" in text
+    assert "knox" in text
+    assert "ADOPT" in text
+    assert "SKIP" in text
+
+
+def test_roadmap_now_mentions_subconscious_primitive():
+    text = roadmap()
+    assert "subconscious" in text.lower()
+    assert "judgment-shaped" in text or "judgment shaped" in text
+    assert "leinad" in text
+    assert "second proven" in text
+
+
+def test_scaffold_plan_includes_subconscious_recommendation():
+    knox_plan = scaffold_plan("knox")
+    leinad_plan = scaffold_plan("leinad")
+
+    assert "subconscious primitive" in knox_plan
+    assert "do not adopt" in knox_plan
+
+    assert "subconscious primitive" in leinad_plan
+    assert "consider adopting" in leinad_plan
+
+
+def test_render_agent_template_lists_subconscious_as_optional_addon():
+    text = render_agent_template()
+    assert "Optional add-ons" in text
+    assert "subconscious primitive" in text
+    assert "NOT in the default template" in text
+
+
+def test_subconscious_is_not_in_universal_standards():
+    """Subconscious must remain optional, never enter STANDARD_AGENT_REQUIREMENTS."""
+    text = "\n".join(standards())
+    assert "subconscious" not in text.lower(), (
+        "subconscious accidentally landed in universal standards; it must stay optional"
+    )
