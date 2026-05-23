@@ -13,9 +13,11 @@ from .core import (
     fetch_agentic_context,
     find_agent,
     list_agents,
+    plugin_doctor,
     plugin_distribution_plan,
     render_agent_interview,
     render_self_checks,
+    render_plugin_doctor,
     render_plugin_distribution_plan,
     render_subconscious_assessment,
     render_subconscious_criteria,
@@ -61,6 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
     plugin_plan_parser.add_argument("source", type=Path, help="local Codex/Claude plugin or source repo")
     plugin_plan_parser.add_argument("--target", default="eidos-marketplace", help="distribution target; default: eidos-marketplace")
     plugin_plan_parser.add_argument("--json", action="store_true", help="emit JSON instead of Markdown")
+    plugin_doctor_parser = plugin_sub.add_parser("doctor", help="check manifest, runtime, and agent-discovery plugin health")
+    plugin_doctor_parser.add_argument("source", type=Path, help="local Codex/Claude plugin or source repo")
+    plugin_doctor_parser.add_argument("--json", action="store_true", help="emit JSON instead of Markdown")
 
     scaffold_parser = subparsers.add_parser("scaffold-plan", help="show the planned scaffold for an agent")
     scaffold_parser.add_argument("name")
@@ -156,6 +161,10 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error(str(exc))
             print(render_plugin_distribution_plan(plan, as_json=args.json))
             return 0
+        if args.plugin_command == "doctor":
+            report = plugin_doctor(args.source)
+            print(render_plugin_doctor(report, as_json=args.json))
+            return 0 if report.ok else 1
 
     if args.command == "subconscious":
         if args.subconscious_command == "criteria":

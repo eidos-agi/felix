@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from felix.core import (
@@ -9,10 +10,12 @@ from felix.core import (
     doctor,
     find_agent,
     list_agents,
+    plugin_doctor,
     plugin_distribution_plan,
     render_agent_template,
     render_brand_safety,
     render_agent_interview,
+    render_plugin_doctor,
     render_plugin_distribution_plan,
     render_scaffold_result,
     render_self_checks,
@@ -304,6 +307,92 @@ def test_plugin_distribution_plan_json_output_is_machine_readable(tmp_path):
     assert '"name": "codex-tool"' in payload
     assert '"target"' not in payload
     assert '"marketplace_entry"' in payload
+
+
+def _write_mcp_server(path: Path, tool_names: tuple[str, ...]) -> None:
+    tools_json = ", ".join(
+        f'{{"name": "{name}", "description": "{name}", "inputSchema": {{"type": "object", "properties": {{}}}}}}'
+        for name in tool_names
+    )
+    path.write_text(
+        f"""#!/usr/bin/env python3
+from __future__ import annotations
+
+import json
+import sys
+
+for line in sys.stdin:
+    if not line.strip():
+        continue
+    msg = json.loads(line)
+    if msg.get("method") == "initialize":
+        print(json.dumps({{"jsonrpc": "2.0", "id": msg.get("id"), "result": {{"protocolVersion": "2024-11-05", "capabilities": {{}}, "serverInfo": {{"name": "test", "version": "0.1.0"}}}}}}), flush=True)
+    if msg.get("method") == "tools/list":
+        print(json.dumps({{"jsonrpc": "2.0", "id": msg.get("id"), "result": {{"tools": [{tools_json}]}}}}), flush=True)
+""",
+        encoding="utf-8",
+    )
+    path.chmod(0o755)
+
+
+def test_plugin_doctor_fails_when_skill_references_unavailable_mcp_tool(tmp_path):
+    plugin_root = tmp_path / "broken-plugin"
+    (plugin_root / "skills" / "use-broken").mkdir(parents=True)
+    (plugin_root / ".codex-plugin").mkdir()
+    (plugin_root / "README.md").write_text("# Broken\n", encoding="utf-8")
+    (plugin_root / "LICENSE").write_text("MIT\n", encoding="utf-8")
+    (plugin_root / ".codex-plugin" / "plugin.json").write_text(
+        '{"name":"broken","description":"Broken plugin."}',
+        encoding="utf-8",
+    )
+    server = plugin_root / "mcp_server.py"
+    _write_mcp_server(server, ("broken_delegate",))
+    (plugin_root / ".mcp.json").write_text(
+        json.dumps({"mcpServers": {"broken": {"command": "python3", "args": [str(server)]}}}),
+        encoding="utf-8",
+    )
+    (plugin_root / "skills" / "use-broken" / "SKILL.md").write_text(
+        "Use `broken_delegate`, then use `broken_collect` to inspect diffs.\n",
+        encoding="utf-8",
+    )
+
+    report = plugin_doctor(plugin_root)
+
+    assert not report.ok
+    assert "manifest" in {check.name for check in report.checks if check.ok}
+    assert any(check.name == "runtime" and check.ok for check in report.checks)
+    assert any(check.name == "agent-discovery" and not check.ok for check in report.checks)
+    assert "broken_collect" in "\n".join(report.blockers)
+
+
+def test_plugin_doctor_passes_manifest_runtime_and_agent_discovery(tmp_path):
+    plugin_root = tmp_path / "healthy-plugin"
+    (plugin_root / "skills" / "use-healthy").mkdir(parents=True)
+    (plugin_root / ".codex-plugin").mkdir()
+    (plugin_root / "README.md").write_text("# Healthy\n", encoding="utf-8")
+    (plugin_root / "LICENSE").write_text("MIT\n", encoding="utf-8")
+    (plugin_root / ".codex-plugin" / "plugin.json").write_text(
+        '{"name":"Healthy Plugin","description":"Healthy plugin."}',
+        encoding="utf-8",
+    )
+    server = plugin_root / "mcp_server.py"
+    _write_mcp_server(server, ("healthy_delegate", "healthy_collect"))
+    (plugin_root / ".mcp.json").write_text(
+        json.dumps({"mcpServers": {"healthy": {"command": "python3", "args": [str(server)]}}}),
+        encoding="utf-8",
+    )
+    (plugin_root / "skills" / "use-healthy" / "SKILL.md").write_text(
+        "Use `healthy_delegate`, then use `healthy_collect`.\n",
+        encoding="utf-8",
+    )
+
+    report = plugin_doctor(plugin_root)
+    payload = render_plugin_doctor(report, as_json=True)
+
+    assert report.ok
+    assert {check.name for check in report.checks} >= {"manifest", "runtime", "agent-discovery"}
+    assert '"ok": true' in payload
+    assert "healthy_delegate" in payload
 
 
 # ---------------------------------------------------------------------------

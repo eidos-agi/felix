@@ -26,6 +26,8 @@ felix classify "<discovery or proposed action>"
 felix scaffold-plan <agent-name>
 felix agents --help
 felix repos --help
+felix plugin doctor <plugin-or-repo-path>
+felix plugin plan <plugin-or-repo-path>
 ```
 
 Use `felix-of-felix` only when the task is about maintaining public Felix itself:
@@ -69,6 +71,7 @@ Use Felix when the task involves:
 - Read the target repo's `AGENTS.md` and README before changing agent behavior.
 - Treat Felix outputs as evidence for Codex to reconcile, not verdicts to parrot.
 - If Felix reports missing prerequisites or unclear boundaries, report the blocker plainly.
+- On Daniel's machine, the installed `felix` command may be the private Felix CLI. If a public Felix command such as `plugin doctor` is missing from the installed CLI, run it from the public checkout instead: `cd /Users/dshanklinbv/repos-eidos-agi/felix && python -m felix.cli plugin doctor <path>`.
 
 ## Boundary Rules
 

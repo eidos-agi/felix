@@ -45,6 +45,8 @@ felix check
 felix self
 felix agents list
 felix agents show knox
+felix plugin doctor /path/to/plugin
+felix plugin doctor /path/to/plugin --json
 felix plugin plan /path/to/plugin
 felix plugin plan /path/to/plugin --json
 felix standards
@@ -68,10 +70,11 @@ Felix builds and maintains agents. It does not become the operating system, the 
 Felix also owns plugin productization as an agent-maintenance workflow. A local Codex or Claude Code plugin can be planned for Eidos distribution with:
 
 ```bash
+felix plugin doctor /path/to/plugin
 felix plugin plan /path/to/plugin
 ```
 
-Felix classifies the plugin as a tool or forge, drafts the Eidos marketplace entry, names the website page path, and reports blockers against the target distribution standard. The Eidos Marketplace still owns the bar through `STANDARD.md`; Felix owns the packaging workflow that targets it.
+`plugin doctor` checks the plugin's manifest health, live MCP runtime health, and agent-discovery health: skill docs must not tell agents to call tools the plugin does not expose. `plugin plan` classifies the plugin as a tool or forge, drafts the Eidos marketplace entry, names the website page path, and reports blockers against the target distribution standard. The Eidos Marketplace still owns the bar through `STANDARD.md`; Felix owns the packaging workflow that targets it.
 
 Every agent Felix creates should inherit these tiers.
 

@@ -73,6 +73,25 @@ class PluginDistributionPlan:
     warnings: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class PluginDoctorCheck:
+    name: str
+    ok: bool
+    detail: str
+
+
+@dataclass(frozen=True)
+class PluginDoctorReport:
+    source: Path
+    name: str
+    ok: bool
+    checks: tuple[PluginDoctorCheck, ...]
+    tools: tuple[str, ...]
+    skill_tool_references: tuple[str, ...]
+    blockers: tuple[str, ...]
+    warnings: tuple[str, ...]
+
+
 BRAND_SAFETY_FORBIDDEN_REFERENCES = (
     "fix" + "-it",
     "fix" + " it",
@@ -654,7 +673,7 @@ def render_plugin_distribution_plan(plan: PluginDistributionPlan, *, as_json: bo
         return json.dumps(payload, indent=2)
     lines = [
         f"Felix plugin distribution plan: {plan.name}",
-        f"target: eidos-marketplace",
+        "target: eidos-marketplace",
         f"source: {plan.source}",
         f"classification: {plan.kind_type}",
         f"signals: {', '.join(plan.signals)}",
@@ -669,6 +688,168 @@ def render_plugin_distribution_plan(plan: PluginDistributionPlan, *, as_json: bo
     lines.extend(f"- {blocker}" for blocker in plan.blockers) if plan.blockers else lines.append("- none")
     lines.extend(["", "Warnings:"])
     lines.extend(f"- {warning}" for warning in plan.warnings) if plan.warnings else lines.append("- none")
+    return "\n".join(lines)
+
+
+def _substitute_plugin_root(value: str, root: Path) -> str:
+    return (
+        value.replace("${CLAUDE_PLUGIN_ROOT}", str(root))
+        .replace("${CODEX_PLUGIN_ROOT}", str(root))
+        .replace("$CLAUDE_PLUGIN_ROOT", str(root))
+        .replace("$CODEX_PLUGIN_ROOT", str(root))
+    )
+
+
+def _mcp_servers(root: Path) -> dict[str, dict]:
+    manifest = _load_plugin_json(root / ".mcp.json")
+    if not manifest or manifest.get("_error"):
+        return {}
+    servers = manifest.get("mcpServers")
+    return servers if isinstance(servers, dict) else {}
+
+
+def _list_mcp_tools(root: Path, timeout_seconds: float = 5.0) -> tuple[str, ...]:
+    tool_names: set[str] = set()
+    payload = "\n".join(
+        [
+            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}),
+            "",
+        ]
+    )
+    for server in _mcp_servers(root).values():
+        command = server.get("command")
+        if not isinstance(command, str) or not command:
+            continue
+        args = server.get("args") if isinstance(server.get("args"), list) else []
+        cmd = [_substitute_plugin_root(command, root)]
+        cmd.extend(_substitute_plugin_root(str(arg), root) for arg in args)
+        try:
+            result = subprocess.run(
+                cmd,
+                input=payload,
+                cwd=root,
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=timeout_seconds,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        for line in result.stdout.splitlines():
+            try:
+                message = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            tools = message.get("result", {}).get("tools", [])
+            if isinstance(tools, list):
+                for tool in tools:
+                    if isinstance(tool, dict) and isinstance(tool.get("name"), str):
+                        tool_names.add(tool["name"])
+    return tuple(sorted(tool_names))
+
+
+def _skill_tool_references(root: Path, plugin_name: str) -> tuple[str, ...]:
+    skills_root = root / "skills"
+    if not skills_root.exists():
+        return ()
+    prefix = f"{normalize_plugin_name(plugin_name).replace('-', '_')}_"
+    refs: set[str] = set()
+    for path in skills_root.rglob("SKILL.md"):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        refs.update(
+            token
+            for token in re.findall(r"\b[a-z][a-z0-9]+_[a-z0-9_]+\b", text)
+            if token.startswith(prefix)
+        )
+    return tuple(sorted(refs))
+
+
+def plugin_doctor(source: Path) -> PluginDoctorReport:
+    root = source.expanduser().resolve()
+    plan = plugin_distribution_plan(root)
+    tools = _list_mcp_tools(root)
+    skill_refs = _skill_tool_references(root, plan.name)
+    blockers = list(plan.blockers)
+    warnings = list(plan.warnings)
+    checks: list[PluginDoctorCheck] = [
+        PluginDoctorCheck(
+            "manifest",
+            not plan.blockers,
+            "distribution metadata is present" if not plan.blockers else "; ".join(plan.blockers),
+        )
+    ]
+
+    has_mcp_manifest = bool(_mcp_servers(root))
+    runtime_ok = (not has_mcp_manifest) or bool(tools)
+    if has_mcp_manifest and not tools:
+        blockers.append("MCP manifest exists but tools/list returned no tools")
+    checks.append(
+        PluginDoctorCheck(
+            "runtime",
+            runtime_ok,
+            f"MCP tools: {', '.join(tools)}" if tools else ("no MCP server configured" if not has_mcp_manifest else "no MCP tools discovered"),
+        )
+    )
+
+    missing_refs = tuple(ref for ref in skill_refs if ref not in tools)
+    discovery_ok = not missing_refs
+    if missing_refs:
+        blockers.append(f"skill references unavailable MCP tools: {', '.join(missing_refs)}")
+    checks.append(
+        PluginDoctorCheck(
+            "agent-discovery",
+            discovery_ok,
+            "skill tool references match MCP tools" if discovery_ok else f"missing tools: {', '.join(missing_refs)}",
+        )
+    )
+    ok = all(check.ok for check in checks)
+    return PluginDoctorReport(
+        source=root,
+        name=plan.name,
+        ok=ok,
+        checks=tuple(checks),
+        tools=tools,
+        skill_tool_references=skill_refs,
+        blockers=tuple(blockers),
+        warnings=tuple(warnings),
+    )
+
+
+def render_plugin_doctor(report: PluginDoctorReport, *, as_json: bool = False) -> str:
+    payload = {
+        "source": str(report.source),
+        "name": report.name,
+        "ok": report.ok,
+        "checks": [
+            {"name": check.name, "ok": check.ok, "detail": check.detail}
+            for check in report.checks
+        ],
+        "tools": list(report.tools),
+        "skill_tool_references": list(report.skill_tool_references),
+        "blockers": list(report.blockers),
+        "warnings": list(report.warnings),
+    }
+    if as_json:
+        return json.dumps(payload, indent=2)
+    lines = [
+        f"Felix plugin doctor: {report.name}",
+        f"source: {report.source}",
+        f"verdict: {'PASS' if report.ok else 'FAIL'}",
+        "",
+        "Checks:",
+    ]
+    for check in report.checks:
+        lines.append(f"- {check.name}: {'PASS' if check.ok else 'FAIL'} — {check.detail}")
+    lines.extend(["", "MCP tools:"])
+    lines.extend(f"- {tool}" for tool in report.tools) if report.tools else lines.append("- none")
+    lines.extend(["", "Skill tool references:"])
+    lines.extend(f"- {ref}" for ref in report.skill_tool_references) if report.skill_tool_references else lines.append("- none")
+    lines.extend(["", "Blockers:"])
+    lines.extend(f"- {blocker}" for blocker in report.blockers) if report.blockers else lines.append("- none")
+    lines.extend(["", "Warnings:"])
+    lines.extend(f"- {warning}" for warning in report.warnings) if report.warnings else lines.append("- none")
     return "\n".join(lines)
 
 
