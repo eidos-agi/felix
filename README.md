@@ -45,6 +45,8 @@ felix check
 felix self
 felix agents list
 felix agents show knox
+felix plugin plan /path/to/plugin
+felix plugin plan /path/to/plugin --json
 felix standards
 felix brand-safety
 felix interview sage --purpose "Sage Intacct maintenance CLI"
@@ -62,6 +64,14 @@ felix scaffold-plan dewey
 ## What Felix Enforces
 
 Felix builds and maintains agents. It does not become the operating system, the secrets vault, the communicator, the web surfer, or the adversarial reviewer.
+
+Felix also owns plugin productization as an agent-maintenance workflow. A local Codex or Claude Code plugin can be planned for Eidos distribution with:
+
+```bash
+felix plugin plan /path/to/plugin
+```
+
+Felix classifies the plugin as a tool or forge, drafts the Eidos marketplace entry, names the website page path, and reports blockers against the target distribution standard. The Eidos Marketplace still owns the bar through `STANDARD.md`; Felix owns the packaging workflow that targets it.
 
 Every agent Felix creates should inherit these tiers.
 

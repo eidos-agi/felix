@@ -13,8 +13,10 @@ from .core import (
     fetch_agentic_context,
     find_agent,
     list_agents,
+    plugin_distribution_plan,
     render_agent_interview,
     render_self_checks,
+    render_plugin_distribution_plan,
     render_subconscious_assessment,
     render_subconscious_criteria,
     render_subconscious_template,
@@ -52,6 +54,13 @@ def build_parser() -> argparse.ArgumentParser:
     agents_sub.add_parser("list", help="list known agents")
     show_parser = agents_sub.add_parser("show", help="show one known agent")
     show_parser.add_argument("name")
+
+    plugin_parser = subparsers.add_parser("plugin", help="plan plugin distribution through Felix standards")
+    plugin_sub = plugin_parser.add_subparsers(dest="plugin_command", required=True)
+    plugin_plan_parser = plugin_sub.add_parser("plan", help="draft an Eidos marketplace and website distribution plan")
+    plugin_plan_parser.add_argument("source", type=Path, help="local Codex/Claude plugin or source repo")
+    plugin_plan_parser.add_argument("--target", default="eidos-marketplace", help="distribution target; default: eidos-marketplace")
+    plugin_plan_parser.add_argument("--json", action="store_true", help="emit JSON instead of Markdown")
 
     scaffold_parser = subparsers.add_parser("scaffold-plan", help="show the planned scaffold for an agent")
     scaffold_parser.add_argument("name")
@@ -137,6 +146,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"repo: {agent.repo}")
             print(f"status: {agent.status}")
             print(f"next: {agent.next_action}")
+            return 0
+
+    if args.command == "plugin":
+        if args.plugin_command == "plan":
+            try:
+                plan = plugin_distribution_plan(args.source, target=args.target)
+            except ValueError as exc:
+                parser.error(str(exc))
+            print(render_plugin_distribution_plan(plan, as_json=args.json))
             return 0
 
     if args.command == "subconscious":

@@ -9,9 +9,11 @@ from felix.core import (
     doctor,
     find_agent,
     list_agents,
+    plugin_distribution_plan,
     render_agent_template,
     render_brand_safety,
     render_agent_interview,
+    render_plugin_distribution_plan,
     render_scaffold_result,
     render_self_checks,
     render_subconscious_assessment,
@@ -250,6 +252,58 @@ def test_brand_safety_ignores_binary_like_extensionless_files(tmp_path):
     binary_file.write_bytes(b"\xff\xfe\x00\x81not text")
 
     assert audit_brand_safety(tmp_path) == ()
+
+
+def test_plugin_distribution_plan_classifies_codex_skill_plugin_as_forge(tmp_path):
+    plugin_root = tmp_path / "Rhea Local"
+    (plugin_root / ".codex-plugin").mkdir(parents=True)
+    (plugin_root / "skills" / "rhea").mkdir(parents=True)
+    (plugin_root / ".codex-plugin" / "plugin.json").write_text(
+        '{"name":"Rhea Local","description":"Rhea MCP tools for sovereign model routing."}',
+        encoding="utf-8",
+    )
+    (plugin_root / "README.md").write_text("# Rhea Local\n", encoding="utf-8")
+    (plugin_root / "LICENSE").write_text("MIT\n", encoding="utf-8")
+
+    plan = plugin_distribution_plan(plugin_root)
+
+    assert plan.name == "rhea-local"
+    assert plan.kind_type == "forge"
+    assert "ships_skills" in plan.signals
+    assert "plugins/rhea-local/.claude-plugin/plugin.json" in plan.required_distribution_files
+    assert plan.marketplace_entry["x-eidos"]["kind"]["type"] == "forge"
+    assert plan.install_command == "claude plugins install rhea-local@eidos-marketplace"
+    assert not plan.blockers
+
+
+def test_plugin_distribution_plan_marks_missing_distribution_health(tmp_path):
+    plugin_root = tmp_path / "tiny-plugin"
+    plugin_root.mkdir()
+
+    plan = plugin_distribution_plan(plugin_root)
+    output = render_plugin_distribution_plan(plan)
+
+    assert plan.kind_type == "tool"
+    assert "missing README.md" in plan.blockers
+    assert "missing LICENSE" in plan.blockers
+    assert plan.marketplace_entry["license"] == "TBD"
+    assert "Felix plugin distribution plan: tiny-plugin" in output
+    assert "eidosagi.com/src/pages/tools/tiny-plugin.astro" in output
+
+
+def test_plugin_distribution_plan_json_output_is_machine_readable(tmp_path):
+    plugin_root = tmp_path / "codex-tool"
+    (plugin_root / ".codex-plugin").mkdir(parents=True)
+    (plugin_root / ".codex-plugin" / "plugin.json").write_text(
+        '{"name":"codex-tool","interface":{"shortDescription":"Codex tool."}}',
+        encoding="utf-8",
+    )
+
+    payload = render_plugin_distribution_plan(plugin_distribution_plan(plugin_root), as_json=True)
+
+    assert '"name": "codex-tool"' in payload
+    assert '"target"' not in payload
+    assert '"marketplace_entry"' in payload
 
 
 # ---------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import re
 import shutil
@@ -55,6 +56,21 @@ class ScaffoldResult:
 class BrandSafetyFinding:
     path: Path
     reference: str
+
+
+@dataclass(frozen=True)
+class PluginDistributionPlan:
+    source: Path
+    name: str
+    description: str
+    kind_type: str
+    signals: tuple[str, ...]
+    required_distribution_files: tuple[str, ...]
+    marketplace_entry: dict
+    website_path: str
+    install_command: str
+    blockers: tuple[str, ...]
+    warnings: tuple[str, ...]
 
 
 BRAND_SAFETY_FORBIDDEN_REFERENCES = (
@@ -497,6 +513,163 @@ def normalize_agent_name(name: str) -> str:
 
 def package_name_for(agent_name: str) -> str:
     return normalize_agent_name(agent_name).replace("-", "_")
+
+
+def normalize_plugin_name(name: str) -> str:
+    normalized = re.sub(r"[^a-z0-9]+", "-", name.lower().strip()).strip("-")
+    normalized = re.sub(r"-+", "-", normalized)
+    if not normalized:
+        raise ValueError("plugin name must contain at least one letter or number")
+    return normalized[:64]
+
+
+def _load_plugin_json(path: Path) -> dict | None:
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return {"_error": f"{path}: {exc}"}
+
+
+def _plugin_file_presence(root: Path) -> dict[str, bool]:
+    return {
+        filename: (root / filename).exists()
+        for filename in ("README.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md")
+    }
+
+
+def _detect_plugin_kind(root: Path, *, has_codex_manifest: bool) -> tuple[str, tuple[str, ...]]:
+    has_skills = (root / "skills").exists()
+    has_commands = (root / "commands").exists()
+    has_mcp = (root / ".mcp.json").exists()
+    if has_skills or has_commands:
+        signals = ["ships_skills", "opinionated_workflow"]
+        if has_commands:
+            signals.append("progressive_reveal")
+        return "forge", tuple(signals)
+    signals = ["single_capability"]
+    if has_mcp:
+        signals.extend(["mcp_server", "uvx_shim"])
+    if has_codex_manifest:
+        signals.append("codex_plugin")
+    return "tool", tuple(signals)
+
+
+def plugin_distribution_plan(source: Path, *, target: str = "eidos-marketplace") -> PluginDistributionPlan:
+    if target != "eidos-marketplace":
+        raise ValueError("Felix currently supports plugin distribution plans only for target: eidos-marketplace")
+
+    root = source.expanduser().resolve()
+    codex_manifest = _load_plugin_json(root / ".codex-plugin" / "plugin.json")
+    claude_manifest = _load_plugin_json(root / ".claude-plugin" / "plugin.json")
+    mcp_manifest = _load_plugin_json(root / ".mcp.json")
+    manifest = codex_manifest or claude_manifest or {}
+    raw_name = str(manifest.get("name") or root.name)
+    name = normalize_plugin_name(raw_name)
+    description = str(
+        manifest.get("description")
+        or manifest.get("interface", {}).get("shortDescription")
+        or f"{name} plugin"
+    )
+    kind_type, signals = _detect_plugin_kind(root, has_codex_manifest=bool(codex_manifest))
+    common_files = _plugin_file_presence(root)
+
+    blockers: list[str] = []
+    for maybe_manifest in (codex_manifest, claude_manifest, mcp_manifest):
+        if maybe_manifest and maybe_manifest.get("_error"):
+            blockers.append(maybe_manifest["_error"])
+    if not common_files["README.md"]:
+        blockers.append("missing README.md")
+    if not common_files["LICENSE"]:
+        blockers.append("missing LICENSE")
+
+    warnings = tuple(
+        f"missing {filename}"
+        for filename, exists in common_files.items()
+        if not exists and filename not in {"README.md", "LICENSE"}
+    )
+    marketplace_entry = {
+        "name": name,
+        "description": description,
+        "source": f"./plugins/{name}",
+        "category": "development" if kind_type == "forge" else "agent-tools",
+        "homepage": f"https://github.com/eidos-agi/eidos-marketplace/tree/main/plugins/{name}",
+        "license": "MIT" if common_files["LICENSE"] else "TBD",
+        "tags": ["plugin", "eidos", kind_type],
+        "x-eidos": {
+            "kind": {
+                "type": kind_type,
+                "signals": list(signals),
+            },
+            "audit": {
+                "audited_by": "pending",
+                "audit_version": "STANDARD.md",
+                "audit_date": "PENDING",
+                "grade": "PENDING",
+                "audit_doc": f"AUDITS/{name}.md",
+            },
+        },
+    }
+    if kind_type == "forge":
+        marketplace_entry["x-eidos"]["recommend"] = {
+            "for_projects": ["plugin", "marketplace-entry", "company-distribution"],
+            "pairs_with": ["foss-forge", "ship-forge", "mcp-forge"],
+            "preflight_check": f"/{name}",
+        }
+    return PluginDistributionPlan(
+        source=root,
+        name=name,
+        description=description,
+        kind_type=kind_type,
+        signals=signals,
+        required_distribution_files=(
+            f"plugins/{name}/.claude-plugin/plugin.json",
+            f"plugins/{name}/README.md",
+            f"AUDITS/{name}.md",
+            ".claude-plugin/marketplace.json entry",
+            f"eidosagi.com/src/pages/tools/{name}.astro",
+        ),
+        marketplace_entry=marketplace_entry,
+        website_path=f"src/pages/tools/{name}.astro",
+        install_command=f"claude plugins install {name}@eidos-marketplace",
+        blockers=tuple(blockers),
+        warnings=warnings,
+    )
+
+
+def render_plugin_distribution_plan(plan: PluginDistributionPlan, *, as_json: bool = False) -> str:
+    payload = {
+        "source": str(plan.source),
+        "name": plan.name,
+        "description": plan.description,
+        "classification": {"type": plan.kind_type, "signals": list(plan.signals)},
+        "required_distribution_files": list(plan.required_distribution_files),
+        "marketplace_entry": plan.marketplace_entry,
+        "website": {"path": plan.website_path, "install": plan.install_command},
+        "blockers": list(plan.blockers),
+        "warnings": list(plan.warnings),
+    }
+    if as_json:
+        return json.dumps(payload, indent=2)
+    lines = [
+        f"Felix plugin distribution plan: {plan.name}",
+        f"target: eidos-marketplace",
+        f"source: {plan.source}",
+        f"classification: {plan.kind_type}",
+        f"signals: {', '.join(plan.signals)}",
+        "",
+        "Required files:",
+    ]
+    lines.extend(f"- {file_path}" for file_path in plan.required_distribution_files)
+    lines.extend(["", "Marketplace entry:", "```json", json.dumps(plan.marketplace_entry, indent=2), "```", "", "Website:"])
+    lines.append(f"- path: {plan.website_path}")
+    lines.append(f"- install: {plan.install_command}")
+    lines.extend(["", "Blockers:"])
+    lines.extend(f"- {blocker}" for blocker in plan.blockers) if plan.blockers else lines.append("- none")
+    lines.extend(["", "Warnings:"])
+    lines.extend(f"- {warning}" for warning in plan.warnings) if plan.warnings else lines.append("- none")
+    return "\n".join(lines)
 
 
 def _title_for(agent_name: str) -> str:
