@@ -1,6 +1,6 @@
 # Felix
 
-![Original Felix builder mascot](assets/felix-mascot.png)
+![Original Felix builder mascot](https://raw.githubusercontent.com/eidos-agi/felix/main/assets/felix-mascot.png)
 
 Felix is the agent-builder and maintainer for agent ecosystems.
 
