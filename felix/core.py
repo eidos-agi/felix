@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -71,6 +73,7 @@ class PluginDistributionPlan:
     install_command: str
     blockers: tuple[str, ...]
     warnings: tuple[str, ...]
+    quality_gates: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -90,6 +93,67 @@ class PluginDoctorReport:
     skill_tool_references: tuple[str, ...]
     blockers: tuple[str, ...]
     warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class CleanupPluginCopy:
+    name: str
+    path: Path
+    surface: str
+    slug: str
+    alias: str
+    description: str
+
+
+@dataclass(frozen=True)
+class CleanupItem:
+    id: str
+    priority: str
+    kind: str
+    slug: str
+    problem: str
+    impact: str
+    proposed_action: str
+    validation: tuple[str, ...]
+    rollback: str
+    paths: tuple[Path, ...]
+    apply_command: tuple[str, ...] = ()
+    canonical_path: Path | None = None
+    derived_paths: tuple[Path, ...] = ()
+    copy_status: tuple[str, ...] = ()
+    suggested_commands: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CleanupScan:
+    copies: tuple[CleanupPluginCopy, ...]
+    items: tuple[CleanupItem, ...]
+
+
+AGENTIC_INSTRUCTIONS: dict[str, tuple[str, ...]] = {
+    "plugin_plan": (
+        "define the agentic capability before choosing plugin shape",
+        "identify the canonical source before editing marketplace, cache, or installed copies",
+        "keep Codex/Claude plugins and MCP shims thin unless they own distinct behavior",
+        "validate the source and derived distribution surfaces before claiming readiness",
+    ),
+    "plugin_doctor": (
+        "doctor PASS/FAIL is evidence to reconcile, not a verdict to parrot",
+        "fix blockers in the canonical source before repairing generated installs or caches",
+        "do not claim plugin health until manifest, runtime, and agent-discovery checks agree",
+    ),
+    "cleanup_scan": (
+        "scan is inventory only; do not delete or sync from scan output",
+        "use the scan to identify possible source, cache, marketplace, and installed surfaces",
+        "move to cleanup plan before proposing mutations",
+    ),
+    "cleanup_plan": (
+        "repair the canonical source before syncing derived copies outward",
+        "stop if source ownership is ambiguous or private/public boundaries are unclear",
+        "sync or reinstall derived copies only after validation is clean",
+        "apply only guarded safe cleanup items returned by this plan",
+    ),
+}
 
 
 BRAND_SAFETY_FORBIDDEN_REFERENCES = (
@@ -129,6 +193,14 @@ OVERLAP_STOPWORDS = frozenset(
         "tasks",
         "wiki",
     }
+)
+
+DEFAULT_CLEANUP_ROOTS = (
+    Path.home() / "plugins",
+    Path.home() / ".codex" / "plugins" / "cache" / "eidos-agi",
+    Path.home() / ".eidos" / "plugins",
+    Path.home() / "repos-eidos-agi" / "eidos-marketplace" / "plugins",
+    *tuple(sorted(Path.home().glob("repos-*"))),
 )
 
 
@@ -229,6 +301,10 @@ SUBCONSCIOUS_FIT: dict[str, tuple[str, str]] = {
 
 
 STANDARD_AGENT_REQUIREMENTS = (
+    "agentic capability before software artifact: define judgment, memory, tools, coordination, goals, boundaries, and proof before repo/package/CLI shape",
+    "canonical-source discipline: identify the source-owned repo/plugin before editing generated caches, installed copies, marketplace bundles, or local shims",
+    "duplicate cleanup discipline: find duplicate plugins/software, choose one canonical owner, sync outward from it, then retire stale copies only after validation",
+    "no duplicated-code doctrine: shared behavior belongs in a source-owned library/CLI/schema; plugins and MCP shims should stay thin pointers unless they own distinct behavior",
     "public or private repository visibility chosen explicitly",
     "setup-first discipline: agent setup is the highest-leverage decision in the stack",
     "runnable CLI with an explicit run mode: source checkout, editable install, packaged install, or project-local invocation",
@@ -238,12 +314,12 @@ STANDARD_AGENT_REQUIREMENTS = (
     "decision records for topology, repo, knowledge, tasks, live state, run mode, coupling, drift, reversibility, and proof",
     "north-stars page",
     "self-improvement loop page",
-    "tests for the core local behavior",
+    "tests for core agentic behavior and local substrate behavior",
     "README with role, boundaries, commands, and safety gates",
     "AGENTS.md wakeup file that tells a fresh LLM what to read before thinking",
     "original agent identity image or image prompt that avoids copyright imitation and includes the visible agent name",
     "brand-safety scan for protected references in product, docs, prompts, and generated scaffolds",
-    "open-source health files when the agent may become reusable public software",
+    "open-source health files when the agent may become reusable public agentic software",
     "router or orchestrator entry",
     "abstract agent interface so Felix works on capabilities, not storage layout",
     "pre-scaffold interview covering role boundary, constraints, overlap, and proof",
@@ -273,6 +349,15 @@ def find_agent(name: str) -> AgentSpec:
 
 def standards() -> tuple[str, ...]:
     return STANDARD_AGENT_REQUIREMENTS
+
+
+def _agentic_instruction_payload(key: str) -> list[str]:
+    return list(AGENTIC_INSTRUCTIONS[key])
+
+
+def _append_agentic_instruction(lines: list[str], key: str) -> None:
+    lines.extend(["", "Agentic instruction:"])
+    lines.extend(f"- {instruction}" for instruction in AGENTIC_INSTRUCTIONS[key])
 
 
 @dataclass(frozen=True)
@@ -636,6 +721,13 @@ def plugin_distribution_plan(source: Path, *, target: str = "eidos-marketplace")
             "pairs_with": ["foss-forge", "ship-forge", "mcp-forge"],
             "preflight_check": f"/{name}",
         }
+    quality_gates = (
+        "canonical source: name the source-owned repo/plugin before editing marketplace, cache, or installed copies",
+        "duplicate scan: check local plugin roots, Eidos Marketplace, Codex cache, and Eidos global/local plugin stores for same-name or same-purpose copies",
+        "single owner: keep durable behavior in the canonical source; generated bundles, caches, and installs are derived artifacts",
+        "thin shims: Codex/Claude plugins and MCP shims should point to CLIs or shared libraries instead of copying business logic",
+        "retire stale copies: remove or overwrite stale duplicates only after tests, Felix plugin doctor, and plugin validation pass",
+    )
     return PluginDistributionPlan(
         source=root,
         name=name,
@@ -654,6 +746,7 @@ def plugin_distribution_plan(source: Path, *, target: str = "eidos-marketplace")
         install_command=f"claude plugins install {name}@eidos-marketplace",
         blockers=tuple(blockers),
         warnings=warnings,
+        quality_gates=quality_gates,
     )
 
 
@@ -668,6 +761,8 @@ def render_plugin_distribution_plan(plan: PluginDistributionPlan, *, as_json: bo
         "website": {"path": plan.website_path, "install": plan.install_command},
         "blockers": list(plan.blockers),
         "warnings": list(plan.warnings),
+        "quality_gates": list(plan.quality_gates),
+        "agentic_instruction": _agentic_instruction_payload("plugin_plan"),
     }
     if as_json:
         return json.dumps(payload, indent=2)
@@ -684,6 +779,9 @@ def render_plugin_distribution_plan(plan: PluginDistributionPlan, *, as_json: bo
     lines.extend(["", "Marketplace entry:", "```json", json.dumps(plan.marketplace_entry, indent=2), "```", "", "Website:"])
     lines.append(f"- path: {plan.website_path}")
     lines.append(f"- install: {plan.install_command}")
+    _append_agentic_instruction(lines, "plugin_plan")
+    lines.extend(["", "Quality and duplicate-code gates:"])
+    lines.extend(f"- {gate}" for gate in plan.quality_gates)
     lines.extend(["", "Blockers:"])
     lines.extend(f"- {blocker}" for blocker in plan.blockers) if plan.blockers else lines.append("- none")
     lines.extend(["", "Warnings:"])
@@ -830,6 +928,7 @@ def render_plugin_doctor(report: PluginDoctorReport, *, as_json: bool = False) -
         "skill_tool_references": list(report.skill_tool_references),
         "blockers": list(report.blockers),
         "warnings": list(report.warnings),
+        "agentic_instruction": _agentic_instruction_payload("plugin_doctor"),
     }
     if as_json:
         return json.dumps(payload, indent=2)
@@ -850,7 +949,380 @@ def render_plugin_doctor(report: PluginDoctorReport, *, as_json: bool = False) -
     lines.extend(f"- {blocker}" for blocker in report.blockers) if report.blockers else lines.append("- none")
     lines.extend(["", "Warnings:"])
     lines.extend(f"- {warning}" for warning in report.warnings) if report.warnings else lines.append("- none")
+    _append_agentic_instruction(lines, "plugin_doctor")
     return "\n".join(lines)
+
+
+def cleanup_scan(roots: tuple[Path, ...] = DEFAULT_CLEANUP_ROOTS) -> CleanupScan:
+    copies = tuple(sorted(_cleanup_copies(roots), key=lambda copy: (copy.slug, copy.surface, str(copy.path))))
+    return CleanupScan(copies=copies, items=tuple(_cleanup_items(copies)))
+
+
+def render_cleanup_scan(scan: CleanupScan, *, as_json: bool = False) -> str:
+    payload = {
+        "copies": [_cleanup_copy_payload(copy) for copy in scan.copies],
+        "items": [_cleanup_item_payload(item) for item in scan.items],
+        "agentic_instruction": _agentic_instruction_payload("cleanup_scan"),
+    }
+    if as_json:
+        return json.dumps(payload, indent=2)
+    lines = ["Felix cleanup scan", f"copies: {len(scan.copies)}", f"items: {len(scan.items)}", "", "Copies:"]
+    for copy in scan.copies:
+        alias = f" alias={copy.alias}" if copy.alias else ""
+        lines.append(f"- {copy.slug} [{copy.surface}]{alias}: {copy.path}")
+    if scan.items:
+        lines.extend(["", "Cleanup items:"])
+        lines.extend(f"- {item.id} {item.priority} {item.kind}: {item.problem}" for item in scan.items)
+    _append_agentic_instruction(lines, "cleanup_scan")
+    return "\n".join(lines)
+
+
+def render_cleanup_plan(scan: CleanupScan, *, as_json: bool = False) -> str:
+    payload = {
+        "items": [_cleanup_item_payload(item) for item in scan.items],
+        "agentic_instruction": _agentic_instruction_payload("cleanup_plan"),
+    }
+    if as_json:
+        return json.dumps(payload, indent=2)
+    lines = ["Felix cleanup plan"]
+    if not scan.items:
+        lines.append("- no cleanup items found")
+        _append_agentic_instruction(lines, "cleanup_plan")
+        return "\n".join(lines)
+    _append_agentic_instruction(lines, "cleanup_plan")
+    for item in scan.items:
+        lines.extend(
+            [
+                "",
+                f"## {item.id} [{item.priority}] {item.kind}",
+                f"slug: {item.slug}",
+                f"problem: {item.problem}",
+                f"impact: {item.impact}",
+                f"proposed action: {item.proposed_action}",
+                "paths:",
+            ]
+        )
+        lines.extend(f"- {path}" for path in item.paths)
+        lines.append("validation:")
+        lines.extend(f"- {command}" for command in item.validation)
+        lines.append(f"rollback: {item.rollback}")
+        if item.apply_command:
+            lines.append(f"apply: {' '.join(item.apply_command)}")
+        if item.canonical_path is not None:
+            lines.append(f"canonical source: {item.canonical_path}")
+        if item.derived_paths:
+            lines.append("derived copies:")
+            lines.extend(f"- {path}" for path in item.derived_paths)
+        if item.copy_status:
+            lines.append("copy status:")
+            lines.extend(f"- {status}" for status in item.copy_status)
+        if item.suggested_commands:
+            lines.append("suggested commands:")
+            lines.extend(f"- {command}" for command in item.suggested_commands)
+    return "\n".join(lines)
+
+
+def cleanup_apply(item_id: str, *, confirm: bool, roots: tuple[Path, ...] = DEFAULT_CLEANUP_ROOTS) -> dict:
+    matches = [item for item in cleanup_scan(roots).items if item.id == item_id]
+    if not matches:
+        return {"ok": False, "item_id": item_id, "error": "cleanup item not found"}
+    item = matches[0]
+    if not confirm:
+        return {
+            "ok": False,
+            "item_id": item_id,
+            "error": "refusing to apply without --confirm",
+            "proposed_action": item.proposed_action,
+            "apply_command": list(item.apply_command),
+        }
+    if item.kind != "duplicate-live-install" or not item.apply_command:
+        return {"ok": False, "item_id": item_id, "error": "cleanup item is not auto-applicable"}
+    remove_path = Path(item.apply_command[-1]).expanduser().resolve()
+    allowed_root = (Path.home() / ".eidos" / "plugins").resolve()
+    if allowed_root not in remove_path.parents:
+        return {"ok": False, "item_id": item_id, "error": f"refusing to remove outside {allowed_root}: {remove_path}"}
+    if remove_path.exists():
+        shutil.rmtree(remove_path)
+    return {"ok": True, "item_id": item_id, "removed": str(remove_path), "validation": list(item.validation)}
+
+
+def _cleanup_copies(roots: tuple[Path, ...]) -> list[CleanupPluginCopy]:
+    dirs: set[Path] = set()
+    for root in roots:
+        if not root.exists():
+            continue
+        if root.name.startswith("repos-"):
+            for child in root.iterdir():
+                if child.is_dir() and child.name != "eidos-marketplace":
+                    _collect_cleanup_markers(child, dirs, recursive=False)
+            continue
+        _collect_cleanup_markers(root, dirs, recursive=True)
+    return [_cleanup_copy(directory) for directory in sorted(dirs)]
+
+
+def _collect_cleanup_markers(root: Path, dirs: set[Path], *, recursive: bool) -> None:
+    paths = root.rglob if recursive else root.glob
+    for marker in (".codex-plugin/plugin.json", ".claude-plugin/plugin.json", "plugin.yaml", ".mcp.json"):
+        for path in paths(marker):
+            if "__pycache__" in path.parts or ".pytest_cache" in path.parts:
+                continue
+            dirs.add(path.parents[1] if marker in {".codex-plugin/plugin.json", ".claude-plugin/plugin.json"} else path.parent)
+
+
+def _cleanup_copy(directory: Path) -> CleanupPluginCopy:
+    manifest = _cleanup_manifest(directory)
+    interface = manifest.get("interface", {})
+    description = manifest.get("description")
+    if not description and isinstance(interface, dict):
+        description = interface.get("shortDescription", "")
+    raw_slug = str(manifest.get("slug") or manifest.get("name") or directory.name).strip()
+    slug = normalize_plugin_name(raw_slug)
+    return CleanupPluginCopy(
+        name=slug,
+        path=directory.resolve(),
+        surface=_cleanup_surface(directory.resolve()),
+        slug=slug,
+        alias=str(manifest.get("alias") or "").strip(),
+        description=str(description or "").strip(),
+    )
+
+
+def _cleanup_manifest(directory: Path) -> dict:
+    if (directory / "plugin.yaml").is_file():
+        try:
+            import yaml
+
+            data = yaml.safe_load((directory / "plugin.yaml").read_text(encoding="utf-8")) or {}
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+    for rel in (".codex-plugin/plugin.json", ".claude-plugin/plugin.json"):
+        path = directory / rel
+        if path.is_file():
+            data = _load_plugin_json(path)
+            if data:
+                return data
+    return {}
+
+
+def _cleanup_surface(directory: Path) -> str:
+    raw = str(directory)
+    if "/.codex/plugins/cache/" in raw:
+        return "codex-cache"
+    if "/.eidos/plugins/" in raw:
+        return "eidos-global"
+    if "/eidos-marketplace/plugins/" in raw:
+        return "marketplace"
+    if re.search(r"/repos-[^/]+/[^/]+$", raw):
+        return "source-repo"
+    if raw.startswith(str(Path.home() / "plugins") + "/"):
+        return "local-plugin"
+    if "/plugins/" in raw:
+        return "local-plugin"
+    return "other"
+
+
+def _cleanup_items(copies: tuple[CleanupPluginCopy, ...]) -> list[CleanupItem]:
+    by_slug: dict[str, list[CleanupPluginCopy]] = {}
+    for copy in copies:
+        by_slug.setdefault(copy.slug, []).append(copy)
+    items: list[CleanupItem] = []
+    for slug, group in sorted(by_slug.items()):
+        eidos_live = [copy for copy in group if copy.surface == "eidos-global"]
+        if len(eidos_live) > 1:
+            canonical = _canonical_eidos_copy(slug, eidos_live)
+            for duplicate in eidos_live:
+                if duplicate.path == canonical.path:
+                    continue
+                item_id = f"cleanup-{slug}-remove-{duplicate.path.name}"
+                if _directories_equal(duplicate.path, canonical.path):
+                    items.append(
+                        CleanupItem(
+                            id=item_id,
+                            priority="P1",
+                            kind="duplicate-live-install",
+                            slug=slug,
+                            problem=f"{duplicate.path} and {canonical.path} install the same plugin slug",
+                            impact=f"live Eidos resolution may pick {duplicate.path.name} instead of the canonical-looking folder",
+                            proposed_action=f"remove duplicate live install {duplicate.path}",
+                            validation=(f"eidos plugin show {slug}", "eidos plugin list"),
+                            rollback=f"restore with: cp -R {canonical.path} {duplicate.path}",
+                            paths=(duplicate.path, canonical.path),
+                            apply_command=("rm", "-rf", str(duplicate.path)),
+                        )
+                    )
+                else:
+                    items.append(
+                        CleanupItem(
+                            id=f"cleanup-{slug}-investigate-live-duplicates",
+                            priority="P1",
+                            kind="conflicting-live-install",
+                            slug=slug,
+                            problem=f"multiple live Eidos installs share slug {slug} but are not identical",
+                            impact="Eidos may route to a stale or behaviorally different plugin",
+                            proposed_action="compare files, choose canonical owner, sync or retire the noncanonical copy",
+                            validation=(f"eidos plugin show {slug}", "eidos plugin list"),
+                            rollback="copy retired directory back from backup if validation fails",
+                            paths=tuple(copy.path for copy in eidos_live),
+                        )
+                    )
+        elif len(group) > 1 and _unexpected_duplicate_surfaces(group):
+            canonical = _infer_canonical_copy(slug, group)
+            derived = tuple(copy for copy in group if copy.path != canonical.path)
+            commands = _sync_commands(canonical, derived)
+            copy_status = _copy_status(canonical, derived)
+            items.append(
+                CleanupItem(
+                    id=f"cleanup-{slug}-sync-derived-copies",
+                    priority="P3",
+                    kind="source-derived-sync",
+                    slug=slug,
+                    problem=f"{len(group)} copies share slug/name {slug}",
+                    impact="copies may be expected, but stale derived copies can route agents to old behavior",
+                    proposed_action=f"treat {canonical.path} as canonical source, validate it, then sync or reinstall derived copies",
+                    validation=(f"felix plugin doctor {canonical.path}", "plugin validation for derived plugin copies"),
+                    rollback="no filesystem action proposed",
+                    paths=tuple(copy.path for copy in group),
+                    canonical_path=canonical.path,
+                    derived_paths=tuple(copy.path for copy in derived),
+                    copy_status=copy_status,
+                    suggested_commands=commands,
+                )
+            )
+    return sorted(items, key=lambda item: (item.priority, item.kind, item.slug, item.id))
+
+
+def _unexpected_duplicate_surfaces(group: list[CleanupPluginCopy]) -> bool:
+    surfaces = {copy.surface for copy in group}
+    expected_sets = (
+        {"local-plugin", "codex-cache"},
+        {"local-plugin", "marketplace"},
+        {"local-plugin", "marketplace", "codex-cache"},
+        {"local-plugin", "marketplace", "eidos-global"},
+        {"local-plugin", "marketplace", "eidos-global", "codex-cache"},
+    )
+    return surfaces not in expected_sets
+
+
+def _canonical_eidos_copy(slug: str, copies: list[CleanupPluginCopy]) -> CleanupPluginCopy:
+    for copy in copies:
+        if copy.path.name == slug:
+            return copy
+    return sorted(copies, key=lambda copy: str(copy.path))[0]
+
+
+def _infer_canonical_copy(slug: str, copies: list[CleanupPluginCopy]) -> CleanupPluginCopy:
+    source_repo = Path.home() / "repos-eidos-agi" / slug
+    for copy in copies:
+        if source_repo in (copy.path, *copy.path.parents):
+            return copy
+    for surface in ("source-repo", "local-plugin", "marketplace", "eidos-global", "codex-cache"):
+        candidates = [copy for copy in copies if copy.surface == surface]
+        if candidates:
+            return sorted(candidates, key=lambda copy: str(copy.path))[0]
+    return sorted(copies, key=lambda copy: str(copy.path))[0]
+
+
+def _sync_commands(canonical: CleanupPluginCopy, derived: tuple[CleanupPluginCopy, ...]) -> tuple[str, ...]:
+    commands = [f"felix plugin doctor {canonical.path}"]
+    for copy in derived:
+        if copy.surface in {"codex-cache", "marketplace", "local-plugin", "source-repo"}:
+            commands.append(
+                "rsync -a --delete --exclude '.git' --exclude '__pycache__' "
+                f"{canonical.path}/ {copy.path}/"
+            )
+        elif copy.surface == "eidos-global":
+            commands.append(f"eidos plugin install {canonical.path} --scope global --force")
+        else:
+            commands.append(f"# inspect derived copy manually: {copy.path}")
+    return tuple(commands)
+
+
+def _copy_status(canonical: CleanupPluginCopy, derived: tuple[CleanupPluginCopy, ...]) -> tuple[str, ...]:
+    statuses: list[str] = []
+    for copy in derived:
+        if not copy.path.exists():
+            statuses.append(f"missing: {copy.path}")
+        elif _critical_plugin_files_equal(canonical.path, copy.path):
+            statuses.append(f"critical-files-match: {copy.path}")
+        else:
+            statuses.append(f"different-or-stale: {copy.path}")
+    return tuple(statuses)
+
+
+def _critical_plugin_files_equal(left: Path, right: Path) -> bool:
+    rels = {
+        ".codex-plugin/plugin.json",
+        ".claude-plugin/plugin.json",
+        ".mcp.json",
+        "plugin.yaml",
+        "README.md",
+        "CODEX-PLUGIN.md",
+    }
+    for root in (left, right):
+        for folder in ("skills", "commands", "schemas", "adapters"):
+            base = root / folder
+            if base.exists():
+                rels.update(str(path.relative_to(root)) for path in base.rglob("*") if path.is_file())
+    for rel in sorted(rels):
+        left_file = left / rel
+        right_file = right / rel
+        if left_file.exists() != right_file.exists():
+            return False
+        if left_file.exists() and left_file.read_bytes() != right_file.read_bytes():
+            return False
+    return True
+
+
+def _directories_equal(left: Path, right: Path) -> bool:
+    return (
+        subprocess.run(
+            [
+                "diff",
+                "-qr",
+                "--exclude=.git",
+                "--exclude=__pycache__",
+                "--exclude=.pytest_cache",
+                str(left),
+                str(right),
+            ],
+            text=True,
+            capture_output=True,
+        ).returncode
+        == 0
+    )
+
+
+def _cleanup_copy_payload(copy: CleanupPluginCopy) -> dict:
+    return {
+        "name": copy.name,
+        "slug": copy.slug,
+        "alias": copy.alias,
+        "description": copy.description,
+        "surface": copy.surface,
+        "path": str(copy.path),
+    }
+
+
+def _cleanup_item_payload(item: CleanupItem) -> dict:
+    return {
+        "id": item.id,
+        "priority": item.priority,
+        "kind": item.kind,
+        "slug": item.slug,
+        "problem": item.problem,
+        "impact": item.impact,
+        "proposed_action": item.proposed_action,
+        "validation": list(item.validation),
+        "rollback": item.rollback,
+        "paths": [str(path) for path in item.paths],
+        "apply_command": list(item.apply_command),
+        "canonical_path": str(item.canonical_path) if item.canonical_path is not None else None,
+        "derived_paths": [str(path) for path in item.derived_paths],
+        "copy_status": list(item.copy_status),
+        "suggested_commands": list(item.suggested_commands),
+    }
 
 
 def _title_for(agent_name: str) -> str:
@@ -1023,6 +1495,8 @@ def roadmap() -> str:
     return "\n".join(
         [
             "Felix roadmap",
+            "0. Keep Felix agentic-first: design capability, judgment, memory, tools, coordination, goals, boundaries, and proof before software shape.",
+            "0a. Add duplicate cleanup to plugin work: canonical source, duplicate scan, derived-copy sync, stale-copy retirement, and no copied business logic.",
             "1. Keep the agent registry canonical and source-backed.",
             "2. Scaffold Knox with biometric unlock and strict secret-handling rules.",
             "3. Scaffold Capcom with interruption policy, channel routing, and acknowledgement tracking.",
@@ -1069,11 +1543,25 @@ def check_commands() -> tuple[tuple[str, ...], ...]:
     )
 
 
+def check_environment() -> dict[str, str]:
+    env = os.environ.copy()
+    temp_root = Path(tempfile.gettempdir()) / "felix-check"
+
+    pytest_opts = env.get("PYTEST_ADDOPTS", "")
+    if "no:cacheprovider" not in pytest_opts.split():
+        env["PYTEST_ADDOPTS"] = f"{pytest_opts} -p no:cacheprovider".strip()
+
+    env.setdefault("RUFF_CACHE_DIR", str(temp_root / "ruff-cache"))
+    env.setdefault("XDG_CACHE_HOME", str(temp_root / "xdg-cache"))
+    return env
+
+
 def run_checks() -> int:
     worst_exit_code = 0
+    env = check_environment()
     for command in check_commands():
         print(f"$ {' '.join(command)}", flush=True)
-        result = subprocess.run(command, cwd=REPO_ROOT, check=False)
+        result = subprocess.run(command, cwd=REPO_ROOT, env=env, check=False)
         if result.returncode != 0:
             worst_exit_code = result.returncode
     return worst_exit_code
@@ -1113,6 +1601,7 @@ def scaffold_plan(name: str) -> str:
     lines = [
         f"Scaffold plan for {agent_name}",
         f"- run `felix interview {agent_name}` before writing files",
+        "- define the agentic capability first: judgment, memory, tools, coordination, goals, boundaries, and proof",
         "- treat setup as the highest-leverage decision: decide ontology, autonomy, coupling, memory, source-of-truth, run mode, and proof before writing files",
         f"- create a canonical repo for {agent_name} unless the interview proves it is only a narrow embedded project tool",
         "- choose the agent topology: free agent, specialist, embedded tool, org-chart role, router, auditor, librarian, communicator, or operator",

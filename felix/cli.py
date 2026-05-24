@@ -5,10 +5,9 @@ from pathlib import Path
 
 from .core import (
     agentic_context_source,
-    render_agent_template,
-    render_brand_safety,
-    render_scaffold_result,
     audit_brand_safety,
+    cleanup_apply,
+    cleanup_scan,
     doctor,
     fetch_agentic_context,
     find_agent,
@@ -16,9 +15,14 @@ from .core import (
     plugin_doctor,
     plugin_distribution_plan,
     render_agent_interview,
-    render_self_checks,
+    render_agent_template,
+    render_brand_safety,
+    render_cleanup_plan,
+    render_cleanup_scan,
     render_plugin_doctor,
     render_plugin_distribution_plan,
+    render_scaffold_result,
+    render_self_checks,
     render_subconscious_assessment,
     render_subconscious_criteria,
     render_subconscious_template,
@@ -88,6 +92,17 @@ def build_parser() -> argparse.ArgumentParser:
     scaffold_write_parser.add_argument("--root", type=Path, help="target repo root; defaults to ./<name>")
     scaffold_write_parser.add_argument("--write", action="store_true", help="write files; default is dry-run")
     scaffold_write_parser.add_argument("--force", action="store_true", help="overwrite existing files when writing")
+
+    cleanup_parser = subparsers.add_parser("cleanup", help="scan, plan, and safely apply plugin/software duplicate cleanup")
+    cleanup_sub = cleanup_parser.add_subparsers(dest="cleanup_command", required=True)
+    cleanup_scan_parser = cleanup_sub.add_parser("scan", help="inventory plugin copies and cleanup items")
+    cleanup_scan_parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
+    cleanup_plan_parser = cleanup_sub.add_parser("plan", help="emit prioritized cleanup docket")
+    cleanup_plan_parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
+    cleanup_apply_parser = cleanup_sub.add_parser("apply", help="apply one safe cleanup item")
+    cleanup_apply_parser.add_argument("item_id")
+    cleanup_apply_parser.add_argument("--confirm", action="store_true", help="required to mutate the filesystem")
+    cleanup_apply_parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
 
     return parser
 
@@ -185,6 +200,25 @@ def main(argv: list[str] | None = None) -> int:
         result = scaffold(args.name, root=args.root, write=args.write, force=args.force)
         print(render_scaffold_result(result))
         return 1 if result.skipped else 0
+
+    if args.command == "cleanup":
+        if args.cleanup_command == "scan":
+            print(render_cleanup_scan(cleanup_scan(), as_json=args.json))
+            return 0
+        if args.cleanup_command == "plan":
+            print(render_cleanup_plan(cleanup_scan(), as_json=args.json))
+            return 0
+        if args.cleanup_command == "apply":
+            result = cleanup_apply(args.item_id, confirm=args.confirm)
+            if args.json:
+                import json
+
+                print(json.dumps(result, indent=2))
+            else:
+                print(f"Felix cleanup apply: {'PASS' if result.get('ok') else 'FAIL'}")
+                for key, value in result.items():
+                    print(f"{key}: {value}")
+            return 0 if result.get("ok") else 1
 
     parser.error("unhandled command")
     return 2

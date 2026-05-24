@@ -9,6 +9,10 @@ Every agent Felix creates or maintains should inherit these tiers.
 
 ## Architectural Commitments
 
+- agentic capability before software artifact: define judgment, memory, tools, coordination, goals, boundaries, and proof before repo/package/CLI shape
+- canonical-source discipline: identify the source-owned repo/plugin before editing generated caches, installed copies, marketplace bundles, or local shims
+- duplicate cleanup discipline: find duplicate plugins/software, choose one canonical owner, sync outward from it, then retire stale copies only after validation
+- no duplicated-code doctrine: shared behavior belongs in a source-owned library/CLI/schema; plugins and MCP shims should stay thin pointers unless they own distinct behavior
 - setup-first discipline: agent setup is the highest-leverage decision in the stack
 - decision records for topology, repo, knowledge, tasks, live state, run mode, coupling, drift, reversibility, and proof
 - AGENTS.md wakeup file that tells a fresh LLM what to read before thinking
@@ -40,12 +44,43 @@ Every agent Felix creates or maintains should inherit these tiers.
 
 - north-stars page
 - self-improvement loop page
-- tests for core local behavior
+- tests for core agentic behavior and local substrate behavior
 - README with role, boundaries, commands, and safety gates
 - original agent identity image or image prompt that avoids copyright imitation
-- open-source health files when the agent may become reusable public software
+- open-source health files when the agent may become reusable public agentic software
 
-The CLI should be about the work, not about storage internals.
+The CLI should be about the agent's work, not about storage internals. Software
+artifacts are substrates for agentic behavior; they are not the goal.
+
+## Duplicate Cleanup And Plugin Quality
+
+Felix should reveal duplicate cleanup as part of plugin work, not as hidden
+maintainer judgment.
+
+For plugin and software cleanup:
+
+- identify the canonical source before editing a cache, installed copy, or marketplace bundle
+- inventory duplicate copies across local plugin roots, marketplace bundles, Codex caches, Eidos plugin stores, old repos, and generated packages
+- compare manifests, skills, schemas, CLIs, MCP tools, tests, docs, and runtime behavior
+- move shared behavior into one source-owned library, CLI, schema, or package
+- keep Codex/Claude plugin wrappers and MCP shims thin unless they own distinct behavior
+- sync outward from the canonical source
+- validate before deleting or overwriting stale copies
+
+Top-quality plugins have one clear owner, explicit distribution artifacts,
+validated runtime behavior, actionable errors, documented boundaries, and no
+duplicated business logic hidden in wrappers.
+
+Felix should expose cleanup through:
+
+```bash
+felix cleanup scan
+felix cleanup plan
+felix cleanup apply <item-id> --confirm
+```
+
+The meta-wrapper must produce a docket before mutating anything. Auto-apply is
+reserved for narrow, validated cases such as identical duplicate live installs.
 
 ## Pre-Scaffold Interview
 
@@ -58,6 +93,7 @@ felix interview <agent-name> --purpose "<brief role>"
 The interview must establish:
 
 - the setup theory: ontology, autonomy boundary, coupling, memory substrate, source-of-truth topology, run mode, and proof loop before files
+- the agentic capability before software shape: judgment, memory, tools, coordination, goals, boundaries, and proof
 - the human role this agent compiles
 - what the agent owns and what it must not own
 - which existing agents may already cover the responsibility

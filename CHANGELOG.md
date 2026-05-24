@@ -7,6 +7,11 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 ## [Unreleased]
 
 ### Added
+
+- `felix cleanup scan`, `felix cleanup plan`, and guarded `felix cleanup apply` for duplicate plugin/software cleanup.
+- `Agentic instruction:` sections and JSON `agentic_instruction` arrays for plugin planning, plugin doctor, and cleanup commands.
+
+### Added
 - Felix CLI for agent registry, standards, roadmap, doctor, and scaffold planning.
 - `felix check` command for the standard local maintenance pass.
 - Scridos wiki with project, milestones, and task list.

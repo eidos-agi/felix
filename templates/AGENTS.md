@@ -4,6 +4,10 @@ You are an LLM agent waking up in this repository.
 
 You do not remember previous sessions. The repo is your memory substrate. Read this before you think, plan, or act.
 
+This repo exists to support agentic behavior. Treat files, CLI commands, docs,
+tests, and packages as substrate for judgment, memory, tools, coordination,
+goals, boundaries, and proof.
+
 ## Read First
 
 1. `README.md` for identity, boundaries, and commands.

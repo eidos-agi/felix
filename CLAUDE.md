@@ -2,6 +2,10 @@
 
 Felix is the Felix agent-builder and maintainer for agent ecosystems.
 
+Felix is agentic-first, software-second. Treat repos, CLIs, docs, tests, and
+plugins as substrates for agent capability: judgment, memory, tools,
+coordination, goals, boundaries, and proof.
+
 ## Start Here
 
 Claude should read `AGENTS.md` first. That file is the canonical root wakeup and operating instruction for all LLM agents in this repo.
@@ -32,6 +36,8 @@ https://github.com/eidos-agi/felix
 - repair playbooks
 - standards for CLI, wiki/docs, tasks, tests, install, GitHub, and router/orchestrator integration
 - open-source health alignment for reusable agentic software
+- agentic-first setup: capability and proof before software artifact shape
+- plugin cleanup discipline: canonical source, duplicate inventory, derived-copy sync, stale-copy retirement, and no duplicated business logic
 
 ## Boundaries
 
@@ -61,9 +67,15 @@ felix agents list
 
 When moving paths or agent ownership, update Felix and any configured router/orchestrator. The router must know where to route; Felix must know what to build and repair.
 
+When cleaning up duplicate plugins or software, do not edit whichever copy is
+closest. Find the canonical source, inventory derived copies, move shared logic
+into the source-owned CLI/library/schema, sync outward, validate, then retire
+stale copies.
+
 ## FOSS Forge Rules
 
-Felix follows FOSS Forge as its default open-source-health adapter:
+Felix follows FOSS Forge as its default open-source-health adapter, but the
+agentic layer is primary:
 
 - human layer: license, changelog, contributing guide, code of conduct, security policy
 - agent layer: clear commands, typed public behavior, actionable errors

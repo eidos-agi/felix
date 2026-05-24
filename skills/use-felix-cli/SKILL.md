@@ -9,7 +9,7 @@ Use the installed `felix` CLI for Felix-shaped work. Felix is the agent-builder 
 
 ## Primary Rule
 
-Run the smallest relevant `felix` command first, then answer from live output and repo evidence.
+Run the smallest relevant `felix` command first, then answer from live output and repo evidence. For planning and health commands, preserve Felix's `Agentic instruction:` section as operating guidance, not decoration.
 
 Useful entrypoints:
 
@@ -24,6 +24,9 @@ felix scaffold-plan <agent-name>
 felix agents --help
 felix plugin doctor <plugin-or-repo-path>
 felix plugin plan <plugin-or-repo-path>
+felix cleanup scan
+felix cleanup plan
+felix cleanup apply <item-id> --confirm
 ```
 
 Use `felix-of-felix` only when the task is about maintaining public Felix itself:
@@ -39,7 +42,7 @@ felix-of-felix classify "<proposed Felix change>"
 
 ## Architecture Principle
 
-Felix follows the Eidos CLI-first progressive-reveal standard. Plugins and MCP shims are signposts. The Felix CLI owns the deeper agent-building method, including standards, interviews, repo decisions, public/private boundaries, and proof loops.
+Felix follows the Eidos CLI-first progressive-reveal standard. Plugins and MCP shims are signposts. The Felix CLI owns the deeper agent-building method, including standards, interviews, repo decisions, public/private boundaries, and proof loops. Its outputs combine evidence with concise agentic instructions so Codex knows how to interpret checks instead of treating them as raw logs.
 
 Prefer this shape:
 
@@ -55,6 +58,8 @@ Use Felix when the task involves:
 
 - Creating or evaluating a new agent, CLI, maintainer, router, auditor, librarian, communicator, or operator.
 - Deciding whether a repeated workflow deserves a dedicated repo.
+- Cleaning up duplicate plugins/software or deciding which copy is canonical.
+- Improving plugin quality by exposing distribution, validation, and duplicate-code gates.
 - Designing `AGENTS.md` wakeup files and repo memory substrate.
 - Framing an agent around `have`, `want`, and `don't want`.
 - Running a pre-scaffold interview before creating durable agent software.
@@ -84,7 +89,11 @@ The placement question should cover three fields: local folder, GitHub owner/org
 ## Source-Of-Truth Rules
 
 - Use live `felix` CLI output before stale memory, old repo notes, or guesses.
+- Treat `Agentic instruction:` output as Felix's current operating protocol for the command.
 - Read the target repo's `AGENTS.md` and README before changing agent behavior.
+- For duplicate plugin/software cleanup, identify the canonical source first, then inventory derived copies, sync outward, validate, and only then retire stale copies.
+- Prefer `felix cleanup scan` and `felix cleanup plan` before manual cleanup. Use `felix cleanup apply <item-id> --confirm` only for a specific safe item returned by the plan.
+- Do not duplicate business logic across Codex plugins, Claude plugins, MCP shims, marketplace bundles, installed caches, or source repos.
 - Treat Felix outputs as evidence for Codex to reconcile, not verdicts to parrot.
 - If Felix reports missing prerequisites or unclear boundaries, report the blocker plainly.
 - If the installed `felix` command is missing a documented public command such as `plugin doctor`, refresh the public Felix install from `/Users/dshanklinbv/repos-eidos-agi/felix` and then rerun the documented command.

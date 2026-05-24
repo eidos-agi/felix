@@ -7,6 +7,9 @@ from felix.core import (
     assess_subconscious_fit,
     audit_brand_safety,
     check_commands,
+    check_environment,
+    cleanup_apply,
+    cleanup_scan,
     doctor,
     find_agent,
     list_agents,
@@ -14,6 +17,8 @@ from felix.core import (
     plugin_distribution_plan,
     render_agent_template,
     render_brand_safety,
+    render_cleanup_plan,
+    render_cleanup_scan,
     render_agent_interview,
     render_plugin_doctor,
     render_plugin_distribution_plan,
@@ -52,6 +57,11 @@ def test_find_agent_returns_boundary():
 def test_standards_require_wiki_and_tasks():
     text = "\n".join(standards())
 
+    assert "agentic capability before software artifact" in text
+    assert "judgment, memory, tools, coordination, goals, boundaries, and proof" in text
+    assert "canonical-source discipline" in text
+    assert "duplicate cleanup discipline" in text
+    assert "no duplicated-code doctrine" in text
     assert "repo-native wiki" in text
     assert "task list" in text
     assert "abstract agent interface" in text
@@ -73,6 +83,10 @@ def test_standards_require_wiki_and_tasks():
 def test_roadmap_prioritizes_knox_then_capcom():
     text = roadmap()
 
+    assert "agentic-first" in text
+    assert "before software shape" in text
+    assert "duplicate cleanup" in text
+    assert "no copied business logic" in text
     assert "Scaffold Knox" in text
     assert "Scaffold Capcom" in text
     assert "Scaffold Dewey" in text
@@ -93,6 +107,7 @@ def test_scaffold_plan_specializes_knox_and_capcom():
     assert "agentic-context" in scaffold_plan("knox")
     assert "felix interview knox" in scaffold_plan("knox")
     assert "highest-leverage decision" in scaffold_plan("knox")
+    assert "define the agentic capability first" in scaffold_plan("knox")
     assert "choose the agent topology" in scaffold_plan("knox")
     assert "choose the knowledge home" in scaffold_plan("knox")
     assert "choose the run mode" in scaffold_plan("knox")
@@ -126,6 +141,21 @@ def test_check_commands_capture_maintenance_loop():
     assert "scridos lint wiki/felix" in commands
     assert "python -m felix.cli brand-safety" in commands
     assert "python -m felix.cli self" in commands
+
+
+def test_check_environment_is_agent_sandbox_safe(monkeypatch, tmp_path):
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    monkeypatch.delenv("PYTEST_ADDOPTS", raising=False)
+    monkeypatch.delenv("RUFF_CACHE_DIR", raising=False)
+    monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
+
+    env = check_environment()
+
+    assert "no:cacheprovider" in env["PYTEST_ADDOPTS"]
+    assert "felix-check" in env["RUFF_CACHE_DIR"]
+    assert "felix-check" in env["XDG_CACHE_HOME"]
+    assert not env["RUFF_CACHE_DIR"].startswith(str(REPO_ROOT))
+    assert not env["XDG_CACHE_HOME"].startswith(str(REPO_ROOT))
 
 
 def test_agentic_context_source_is_live_gist_url():
@@ -276,6 +306,8 @@ def test_plugin_distribution_plan_classifies_codex_skill_plugin_as_forge(tmp_pat
     assert "plugins/rhea-local/.claude-plugin/plugin.json" in plan.required_distribution_files
     assert plan.marketplace_entry["x-eidos"]["kind"]["type"] == "forge"
     assert plan.install_command == "claude plugins install rhea-local@eidos-marketplace"
+    assert any("duplicate scan" in gate for gate in plan.quality_gates)
+    assert any("thin shims" in gate for gate in plan.quality_gates)
     assert not plan.blockers
 
 
@@ -292,6 +324,12 @@ def test_plugin_distribution_plan_marks_missing_distribution_health(tmp_path):
     assert plan.marketplace_entry["license"] == "TBD"
     assert "Felix plugin distribution plan: tiny-plugin" in output
     assert "eidosagi.com/src/pages/tools/tiny-plugin.astro" in output
+    assert "Agentic instruction:" in output
+    assert "define the agentic capability before choosing plugin shape" in output
+    assert "Quality and duplicate-code gates:" in output
+    assert "canonical source" in output
+    assert "keep Codex/Claude plugins and MCP shims thin" in output
+    assert "retire stale copies" in output
 
 
 def test_plugin_distribution_plan_json_output_is_machine_readable(tmp_path):
@@ -307,6 +345,84 @@ def test_plugin_distribution_plan_json_output_is_machine_readable(tmp_path):
     assert '"name": "codex-tool"' in payload
     assert '"target"' not in payload
     assert '"marketplace_entry"' in payload
+    assert '"quality_gates"' in payload
+    assert '"agentic_instruction"' in payload
+
+
+def test_cleanup_scan_finds_duplicate_live_install(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    live = home / ".eidos" / "plugins"
+    canonical = live / "promote-task-to-child-eidos"
+    duplicate = live / "draft"
+    canonical.mkdir(parents=True)
+    duplicate.mkdir()
+    manifest = "slug: promote-task-to-child-eidos\nalias: promote\nversion: 0.1.0\n"
+    playbook = "# Promote\n"
+    (canonical / "plugin.yaml").write_text(manifest, encoding="utf-8")
+    (canonical / "playbook.md").write_text(playbook, encoding="utf-8")
+    (duplicate / "plugin.yaml").write_text(manifest, encoding="utf-8")
+    (duplicate / "playbook.md").write_text(playbook, encoding="utf-8")
+    monkeypatch.setattr("felix.core.DEFAULT_CLEANUP_ROOTS", (live,))
+
+    scan = cleanup_scan((live,))
+    scan_text = render_cleanup_scan(scan)
+    plan = render_cleanup_plan(scan)
+
+    assert any(item.kind == "duplicate-live-install" for item in scan.items)
+    assert "Agentic instruction:" in scan_text
+    assert "scan is inventory only" in scan_text
+    assert "cleanup-promote-task-to-child-eidos-remove-draft" in plan
+    assert "rm -rf" in plan
+
+
+def test_cleanup_apply_requires_confirm_and_removes_safe_duplicate(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    live = home / ".eidos" / "plugins"
+    canonical = live / "promote-task-to-child-eidos"
+    duplicate = live / "draft"
+    canonical.mkdir(parents=True)
+    duplicate.mkdir()
+    manifest = "slug: promote-task-to-child-eidos\nalias: promote\nversion: 0.1.0\n"
+    (canonical / "plugin.yaml").write_text(manifest, encoding="utf-8")
+    (duplicate / "plugin.yaml").write_text(manifest, encoding="utf-8")
+    monkeypatch.setattr(Path, "home", staticmethod(lambda: home))
+    item_id = "cleanup-promote-task-to-child-eidos-remove-draft"
+
+    refused = cleanup_apply(item_id, confirm=False, roots=(live,))
+    applied = cleanup_apply(item_id, confirm=True, roots=(live,))
+
+    assert refused["ok"] is False
+    assert applied["ok"] is True
+    assert not duplicate.exists()
+
+
+def test_cleanup_plan_suggests_canonical_source_and_sync_commands(tmp_path):
+    roots = tmp_path / "roots"
+    local = roots / "plugins" / "cept"
+    cache = roots / ".codex" / "plugins" / "cache" / "eidos-agi" / "cept" / "0.4.1"
+    eidos = roots / ".eidos" / "plugins" / "cept"
+    local.mkdir(parents=True)
+    cache.mkdir(parents=True)
+    eidos.mkdir(parents=True)
+    for path in (local, cache):
+        (path / ".codex-plugin").mkdir()
+        (path / ".codex-plugin" / "plugin.json").write_text('{"name":"cept"}', encoding="utf-8")
+    (eidos / "plugin.yaml").write_text("slug: cept\nalias: cept\n", encoding="utf-8")
+
+    scan = cleanup_scan((local.parent, roots / ".codex" / "plugins" / "cache" / "eidos-agi", eidos.parent))
+    plan = render_cleanup_plan(scan)
+
+    assert "cleanup-cept-sync-derived-copies" in plan
+    assert "Agentic instruction:" in plan
+    assert "repair the canonical source before syncing derived copies outward" in plan
+    assert f"canonical source: {local.resolve()}" in plan
+    assert "copy status:" in plan
+    assert "suggested commands:" in plan
+    assert "rsync -a --delete" in plan
+    assert "eidos plugin install" in plan
+
+    payload = render_cleanup_plan(scan, as_json=True)
+    assert '"agentic_instruction"' in payload
 
 
 def _write_mcp_server(path: Path, tool_names: tuple[str, ...]) -> None:
@@ -388,10 +504,14 @@ def test_plugin_doctor_passes_manifest_runtime_and_agent_discovery(tmp_path):
 
     report = plugin_doctor(plugin_root)
     payload = render_plugin_doctor(report, as_json=True)
+    text = render_plugin_doctor(report)
 
     assert report.ok
     assert {check.name for check in report.checks} >= {"manifest", "runtime", "agent-discovery"}
+    assert "Agentic instruction:" in text
+    assert "doctor PASS/FAIL is evidence to reconcile" in text
     assert '"ok": true' in payload
+    assert '"agentic_instruction"' in payload
     assert "healthy_delegate" in payload
 
 
