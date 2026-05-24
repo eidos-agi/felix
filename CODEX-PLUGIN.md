@@ -2,7 +2,7 @@
 
 Felix is an Eidos AGI Codex plugin that tells Codex to use the live `felix` CLI for agent-building, agent standards, scaffold planning, maintainer loops, and repo-health work.
 
-The architecture is CLI-first. Codex plugins and MCP shims should be small pointers into CLIs, not giant inventories of tools. Felix provides progressive reveal through top-level help, `doctor`, `status`, `standards`, `interview`, `classify`, `scaffold-plan`, and repo-oriented subcommands.
+The architecture is CLI-first. Codex plugins and MCP shims should be small pointers into CLIs, not giant inventories of tools. Felix provides progressive reveal through top-level help, `doctor`, `standards`, `interview`, `scaffold-plan`, `plugin`, and agent-oriented subcommands.
 
 ## Eidos AGI Plugin Family
 

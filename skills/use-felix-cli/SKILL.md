@@ -1,6 +1,6 @@
 ---
 name: use-felix-cli
-description: Use when the user asks about Felix, agent scaffolding, agent standards, maintainer agents, repo health for an agent, pre-scaffold interviews, have/want/dont-want framing, AGENTS.md wakeup files, or whether a new agent should exist. This skill tells Codex to call the installed `felix` CLI first and use `felix-of-felix` only for maintaining public Felix itself.
+description: Use when the user asks about Felix, agent scaffolding, agent standards, maintainer agents, repo health for an agent, pre-scaffold interviews, have/want/dont-want framing, AGENTS.md wakeup files, plugin setup placement, or whether a new agent should exist. This skill tells Codex to call the installed `felix` CLI first and use `felix-of-felix` only for maintaining public Felix itself.
 ---
 
 # Use Felix CLI
@@ -16,16 +16,12 @@ Useful entrypoints:
 ```bash
 felix --help
 felix doctor
-felix status
-felix boundaries
 felix standards
 felix roadmap
 felix agent-template
 felix interview <agent-name> --purpose "<purpose>"
-felix classify "<discovery or proposed action>"
 felix scaffold-plan <agent-name>
 felix agents --help
-felix repos --help
 felix plugin doctor <plugin-or-repo-path>
 felix plugin plan <plugin-or-repo-path>
 ```
@@ -65,13 +61,33 @@ Use Felix when the task involves:
 - Checking whether an agent repo has standards, proof, tests, docs, and boundaries.
 - Keeping reusable public standards separate from private owner-specific context.
 
+## Plugin Setup Placement
+
+When setting up a plugin, plugin repo, or plugin distribution path, Felix must not assume the GitHub owner or local repo root. Ask the user where it belongs before creating, moving, publishing, or wiring plugin source.
+
+Felix should know and present the live options:
+
+```bash
+find /Users/dshanklinbv -maxdepth 1 -type d -name 'repos-*' | sort
+gh org list
+gh auth status
+```
+
+Default placement guidance:
+
+- Personal infrastructure or owner-specific plugins: local root `/Users/dshanklinbv/repos-personal`, GitHub owner `dshanklin-bv`, private unless explicitly approved otherwise.
+- Eidos AGI reusable platform plugins: local root `/Users/dshanklinbv/repos-eidos-agi`, GitHub org `eidos-agi`.
+- Company/domain plugins: use the matching local root and GitHub org, such as `repos-greenmark-waste-solutions` with `greenmark-waste-solutions`, `repos-aic-holdings` with `aic-holdings`, `repos-eidos-capital` with `eidos-capital`, or `repos-momentito-ai` with `momentito-ai`.
+
+The placement question should cover three fields: local folder, GitHub owner/org, and visibility. If the user's wording already clearly answers all three, state the inferred placement and proceed.
+
 ## Source-Of-Truth Rules
 
 - Use live `felix` CLI output before stale memory, old repo notes, or guesses.
 - Read the target repo's `AGENTS.md` and README before changing agent behavior.
 - Treat Felix outputs as evidence for Codex to reconcile, not verdicts to parrot.
 - If Felix reports missing prerequisites or unclear boundaries, report the blocker plainly.
-- On Daniel's machine, the installed `felix` command may be the private Felix CLI. If a public Felix command such as `plugin doctor` is missing from the installed CLI, run it from the public checkout instead: `cd /Users/dshanklinbv/repos-eidos-agi/felix && python -m felix.cli plugin doctor <path>`.
+- If the installed `felix` command is missing a documented public command such as `plugin doctor`, refresh the public Felix install from `/Users/dshanklinbv/repos-eidos-agi/felix` and then rerun the documented command.
 
 ## Boundary Rules
 
