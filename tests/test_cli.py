@@ -45,7 +45,9 @@ def _write_healthy_plugin(root: Path) -> None:
     server = root / "mcp_server.py"
     _write_mcp_server(server, ("healthy_delegate",))
     (root / ".mcp.json").write_text(
-        json.dumps({"mcpServers": {"healthy": {"command": "python3", "args": [str(server)]}}}),
+        json.dumps(
+            {"mcpServers": {"healthy": {"command": "python3", "args": [str(server)]}}}
+        ),
         encoding="utf-8",
     )
     (root / "skills" / "use-healthy" / "SKILL.md").write_text(
@@ -66,14 +68,17 @@ def test_cli_exposes_plugin_command_group() -> None:
 
 
 def test_skill_advertised_felix_commands_parse() -> None:
-    skill = Path(__file__).resolve().parents[1] / "skills" / "use-felix-cli" / "SKILL.md"
+    skill = (
+        Path(__file__).resolve().parents[1] / "skills" / "use-felix-cli" / "SKILL.md"
+    )
     text = skill.read_text(encoding="utf-8")
     parser = cli.build_parser()
 
     examples = [
         line.strip()
         for line in text.splitlines()
-        if line.strip().startswith("felix ") and not line.strip().startswith("felix-of-felix ")
+        if line.strip().startswith("felix ")
+        and not line.strip().startswith("felix-of-felix ")
     ]
 
     assert examples
@@ -85,6 +90,18 @@ def test_skill_advertised_felix_commands_parse() -> None:
             assert exc.code == 0
 
 
+def test_skill_and_install_docs_are_machine_portable() -> None:
+    root = Path(__file__).resolve().parents[1]
+    paths = [
+        root / "skills" / "use-felix-cli" / "SKILL.md",
+        root / "CODEX-PLUGIN.md",
+    ]
+    text = "\n".join(path.read_text(encoding="utf-8") for path in paths)
+
+    assert "/Users/dshanklinbv" not in text
+    assert "$HOME/repos-eidos-agi/felix" in text
+
+
 def _example_to_argv(example: str) -> list[str]:
     normalized = re.sub(r"<[^>]+>", "example", example)
     normalized = normalized.replace('"', "")
@@ -93,9 +110,7 @@ def _example_to_argv(example: str) -> list[str]:
     return parts[1:]
 
 
-def test_cli_plugin_doctor_runs_from_installed_surface(
-    tmp_path: Path, capsys
-) -> None:
+def test_cli_plugin_doctor_runs_from_installed_surface(tmp_path: Path, capsys) -> None:
     plugin_root = tmp_path / "healthy-plugin"
     _write_healthy_plugin(plugin_root)
 

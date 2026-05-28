@@ -7,8 +7,28 @@ on:
     branches: [main]
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lint tools
+        run: pip install ".[dev]"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Format check
+        run: ruff format --check .
+
   test:
     runs-on: ubuntu-latest
+    needs: [lint]
     strategy:
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
@@ -30,3 +50,36 @@ jobs:
       - name: Test
         run: python -m pytest -q
 
+  build-verify:
+    runs-on: ubuntu-latest
+    needs: [test]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build
+        run: |
+          pip install build twine
+          python -m build
+
+      - name: Verify metadata
+        run: twine check dist/*
+
+      - name: Verify wheel installs
+        run: |
+          python -m venv /tmp/felix-wheel
+          /tmp/felix-wheel/bin/pip install dist/*.whl
+          /tmp/felix-wheel/bin/python -c "import felix; print(felix.__version__)"
+          /tmp/felix-wheel/bin/felix --help
+          /tmp/felix-wheel/bin/felix agent-template >/tmp/felix-agent-template.txt
+          /tmp/felix-wheel/bin/felix scaffold demo-agent >/tmp/felix-scaffold.txt
+
+      - name: Verify sdist installs
+        run: |
+          python -m venv /tmp/felix-sdist
+          /tmp/felix-sdist/bin/pip install dist/*.tar.gz
+          /tmp/felix-sdist/bin/felix --help

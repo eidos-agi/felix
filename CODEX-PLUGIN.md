@@ -19,14 +19,14 @@ The architecture is CLI-first. Codex plugins and MCP shims should be small point
 Clone the repo:
 
 ```bash
-mkdir -p /Users/dshanklinbv/repos-eidos-agi
-git clone git@github.com:eidos-agi/felix.git /Users/dshanklinbv/repos-eidos-agi/felix
+mkdir -p "$HOME/repos-eidos-agi"
+git clone git@github.com:eidos-agi/felix.git "$HOME/repos-eidos-agi/felix"
 ```
 
 Install or refresh the Eidos AGI Codex plugin cache:
 
 ```bash
-mkdir -p /Users/dshanklinbv/.codex/plugins/cache/eidos-agi/felix/0.1.0
+mkdir -p "$HOME/.codex/plugins/cache/eidos-agi/felix/0.1.0"
 rsync -a --delete \
   --exclude '.git' \
   --exclude '__pycache__' \
@@ -34,8 +34,8 @@ rsync -a --delete \
   --exclude '.ruff_cache' \
   --exclude '.venv' \
   --exclude '*.egg-info' \
-  /Users/dshanklinbv/repos-eidos-agi/felix/ \
-  /Users/dshanklinbv/.codex/plugins/cache/eidos-agi/felix/0.1.0/
+  "$HOME/repos-eidos-agi/felix/" \
+  "$HOME/.codex/plugins/cache/eidos-agi/felix/0.1.0/"
 ```
 
 Add Felix to `~/.agents/plugins/marketplace.json`:

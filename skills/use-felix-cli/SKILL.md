@@ -73,18 +73,31 @@ When setting up a plugin, plugin repo, or plugin distribution path, Felix must n
 Felix should know and present the live options:
 
 ```bash
-find /Users/dshanklinbv -maxdepth 1 -type d -name 'repos-*' | sort
+find "$HOME" -maxdepth 1 -type d -name 'repos-*' | sort
 gh org list
 gh auth status
 ```
 
 Default placement guidance:
 
-- Personal infrastructure or owner-specific plugins: local root `/Users/dshanklinbv/repos-personal`, GitHub owner `dshanklin-bv`, private unless explicitly approved otherwise.
-- Eidos AGI reusable platform plugins: local root `/Users/dshanklinbv/repos-eidos-agi`, GitHub org `eidos-agi`.
+- Personal infrastructure or owner-specific plugins: local root `$HOME/repos-personal`, GitHub owner `dshanklin-bv`, private unless explicitly approved otherwise.
+- Eidos AGI reusable platform plugins: local root `$HOME/repos-eidos-agi`, GitHub org `eidos-agi`.
 - Company/domain plugins: use the matching local root and GitHub org, such as `repos-greenmark-waste-solutions` with `greenmark-waste-solutions`, `repos-aic-holdings` with `aic-holdings`, `repos-eidos-capital` with `eidos-capital`, or `repos-momentito-ai` with `momentito-ai`.
 
 The placement question should cover three fields: local folder, GitHub owner/org, and visibility. If the user's wording already clearly answers all three, state the inferred placement and proceed.
+
+## Machine And Migration Boundary
+
+When plugin work involves another machine, a move from laptop to Mac mini, or a remote/local comparison, Felix should coordinate with Transition and Conduit instead of guessing from paths:
+
+```bash
+transition classify "<plugin or agent work>"
+transition inventory
+conduit doctor mac-mini-01
+conduit proof --target mac-mini-01
+```
+
+Transition decides whether the work should move, stay, or be reviewed. Conduit proves the target machine and access path. Felix still owns canonical-source discipline, duplicate-copy cleanup, and plugin validation after the machine boundary is proven.
 
 ## Source-Of-Truth Rules
 
@@ -96,7 +109,7 @@ The placement question should cover three fields: local folder, GitHub owner/org
 - Do not duplicate business logic across Codex plugins, Claude plugins, MCP shims, marketplace bundles, installed caches, or source repos.
 - Treat Felix outputs as evidence for Codex to reconcile, not verdicts to parrot.
 - If Felix reports missing prerequisites or unclear boundaries, report the blocker plainly.
-- If the installed `felix` command is missing a documented public command such as `plugin doctor`, refresh the public Felix install from `/Users/dshanklinbv/repos-eidos-agi/felix` and then rerun the documented command.
+- If the installed `felix` command is missing a documented public command such as `plugin doctor`, refresh the public Felix install from `$HOME/repos-eidos-agi/felix` and then rerun the documented command.
 
 ## Boundary Rules
 

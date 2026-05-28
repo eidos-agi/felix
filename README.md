@@ -31,7 +31,18 @@ https://github.com/eidos-agi/felix
 
 ## Install / Run
 
-Felix is public alpha. Until the first packaged release is published, run it from a source checkout:
+Felix is packaged for PyPI as `eidos-felix` because the plain `felix` package
+name is already owned by another project. The installed command remains
+`felix`.
+
+Once the first PyPI release is live, install it with:
+
+```bash
+pip install eidos-felix
+felix --help
+```
+
+Until then, run it from a source checkout:
 
 ```bash
 git clone https://github.com/eidos-agi/felix.git
@@ -47,6 +58,11 @@ python -m felix.cli --help
 ```
 
 `scridos` is Felix's default Eidos wiki/task adapter. It is useful for this repo's own wiki checks, but it is not a universal requirement for every public Felix user or every Felix-built agent.
+
+Release instructions live in [docs/RELEASE.md](docs/RELEASE.md). Felix uses the
+Eidos shipping rule: build the wheel and sdist, install those exact artifacts in
+clean virtual environments, and publish through GitHub trusted publishing rather
+than a stored PyPI token.
 
 ## Commands
 
