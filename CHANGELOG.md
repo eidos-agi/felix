@@ -8,6 +8,9 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ### Added
 
+- PyPI release path for the `eidos-felix` package, including Hatchling build
+  metadata, trusted-publisher workflow, build verification in CI, and release
+  documentation.
 - `felix cleanup scan`, `felix cleanup plan`, and guarded `felix cleanup apply` for duplicate plugin/software cleanup.
 - `Agentic instruction:` sections and JSON `agentic_instruction` arrays for plugin planning, plugin doctor, and cleanup commands.
 

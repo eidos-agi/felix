@@ -26,13 +26,17 @@ def fetch_agentic_context(timeout_seconds: float = 10.0, attempts: int = 2) -> s
     last_error: Exception | None = None
     for attempt in range(1, max(1, attempts) + 1):
         try:
-            with urllib.request.urlopen(AGENTIC_INTELLIGENCE_CONTEXT_URL, timeout=timeout_seconds) as response:
+            with urllib.request.urlopen(
+                AGENTIC_INTELLIGENCE_CONTEXT_URL, timeout=timeout_seconds
+            ) as response:
                 return response.read().decode("utf-8")
         except (urllib.error.URLError, TimeoutError) as exc:
             last_error = exc
             if attempt < attempts:
                 time.sleep(0.25)
-    raise RuntimeError(f"Could not fetch agentic intelligence context: {last_error}") from last_error
+    raise RuntimeError(
+        f"Could not fetch agentic intelligence context: {last_error}"
+    ) from last_error
 
 
 def render_agent_brief(

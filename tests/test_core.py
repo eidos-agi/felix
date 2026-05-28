@@ -44,7 +44,16 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def test_agent_registry_includes_planned_agents():
     names = {agent.name for agent in list_agents()}
 
-    assert {"felix", "knox", "capcom", "dewey", "reeves", "leinad", "scry", "surfari"} <= names
+    assert {
+        "felix",
+        "knox",
+        "capcom",
+        "dewey",
+        "reeves",
+        "leinad",
+        "scry",
+        "surfari",
+    } <= names
 
 
 def test_find_agent_returns_boundary():
@@ -122,13 +131,25 @@ def test_scaffold_plan_specializes_knox_and_capcom():
 
 def test_doctor_reports_wiki():
     assert any(line.startswith("wiki:") for line in doctor())
-    assert any(line.startswith("scridos:") and ("ok" in line or "optional-missing" in line) for line in doctor())
+    assert any(
+        line.startswith("scridos:") and ("ok" in line or "optional-missing" in line)
+        for line in doctor()
+    )
 
 
 def test_self_checks_cover_foss_and_mascot():
     names = {check.name for check in self_checks()}
 
-    assert {"agents", "claude", "license", "changelog", "contributing", "security", "mascot", "task_list"} <= names
+    assert {
+        "agents",
+        "claude",
+        "license",
+        "changelog",
+        "contributing",
+        "security",
+        "mascot",
+        "task_list",
+    } <= names
     assert "Felix self-audit:" in render_self_checks()
     assert any(check.detail == "assets/felix-mascot.png" for check in self_checks())
 
@@ -161,7 +182,10 @@ def test_check_environment_is_agent_sandbox_safe(monkeypatch, tmp_path):
 def test_agentic_context_source_is_live_gist_url():
     source = agentic_context_source()
 
-    assert "gist.githubusercontent.com/dshanklin-bv/0ea9eae3845566a255f4fe9e0bf21590/raw/agentic_intelligence.md" in source
+    assert (
+        "gist.githubusercontent.com/dshanklin-bv/0ea9eae3845566a255f4fe9e0bf21590/raw/agentic_intelligence.md"
+        in source
+    )
 
 
 def test_agent_template_files_exist_and_encode_agent_shape():
@@ -191,7 +215,10 @@ def test_agent_interview_names_role_boundary_and_overlap():
     assert "highest-leverage decision" in text
     assert "Role boundary" in text
     assert "What topology fits this agent" in text
-    assert "Where do durable knowledge, task execution, live state, and learned facts belong" in text
+    assert (
+        "Where do durable knowledge, task execution, live state, and learned facts belong"
+        in text
+    )
     assert "Should the CLI run from source checkout" in text
     assert "Which option does the agent recommend" in text
     assert "What does the human choose or override" in text
@@ -245,8 +272,12 @@ def test_scaffold_write_creates_installable_cli_skeleton(tmp_path):
     assert result.wrote
     assert (target / "AGENTS.md").exists()
     assert (target / "demo_agent" / "cli.py").exists()
-    assert (target / "pyproject.toml").read_text(encoding="utf-8").count("demo-agent") >= 2
-    assert 'prog="demo-agent"' in (target / "demo_agent" / "cli.py").read_text(encoding="utf-8")
+    assert (target / "pyproject.toml").read_text(encoding="utf-8").count(
+        "demo-agent"
+    ) >= 2
+    assert 'prog="demo-agent"' in (target / "demo_agent" / "cli.py").read_text(
+        encoding="utf-8"
+    )
 
 
 def test_scaffold_refuses_to_overwrite_without_force(tmp_path):
@@ -272,7 +303,9 @@ def test_public_repo_avoids_protected_felix_references():
 
 def test_brand_safety_reports_findings(tmp_path):
     risky_file = tmp_path / "README.md"
-    risky_file.write_text("This mentions a risky " + "fix" + "-it" + " phrase.", encoding="utf-8")
+    risky_file.write_text(
+        "This mentions a risky " + "fix" + "-it" + " phrase.", encoding="utf-8"
+    )
     findings = audit_brand_safety(tmp_path)
 
     assert len(findings) == 1
@@ -303,7 +336,10 @@ def test_plugin_distribution_plan_classifies_codex_skill_plugin_as_forge(tmp_pat
     assert plan.name == "rhea-local"
     assert plan.kind_type == "forge"
     assert "ships_skills" in plan.signals
-    assert "plugins/rhea-local/.claude-plugin/plugin.json" in plan.required_distribution_files
+    assert (
+        "plugins/rhea-local/.claude-plugin/plugin.json"
+        in plan.required_distribution_files
+    )
     assert plan.marketplace_entry["x-eidos"]["kind"]["type"] == "forge"
     assert plan.install_command == "claude plugins install rhea-local@eidos-marketplace"
     assert any("duplicate scan" in gate for gate in plan.quality_gates)
@@ -340,7 +376,9 @@ def test_plugin_distribution_plan_json_output_is_machine_readable(tmp_path):
         encoding="utf-8",
     )
 
-    payload = render_plugin_distribution_plan(plugin_distribution_plan(plugin_root), as_json=True)
+    payload = render_plugin_distribution_plan(
+        plugin_distribution_plan(plugin_root), as_json=True
+    )
 
     assert '"name": "codex-tool"' in payload
     assert '"target"' not in payload
@@ -375,7 +413,9 @@ def test_cleanup_scan_finds_duplicate_live_install(tmp_path, monkeypatch):
     assert "rm -rf" in plan
 
 
-def test_cleanup_apply_requires_confirm_and_removes_safe_duplicate(tmp_path, monkeypatch):
+def test_cleanup_apply_requires_confirm_and_removes_safe_duplicate(
+    tmp_path, monkeypatch
+):
     home = tmp_path / "home"
     live = home / ".eidos" / "plugins"
     canonical = live / "promote-task-to-child-eidos"
@@ -406,10 +446,18 @@ def test_cleanup_plan_suggests_canonical_source_and_sync_commands(tmp_path):
     eidos.mkdir(parents=True)
     for path in (local, cache):
         (path / ".codex-plugin").mkdir()
-        (path / ".codex-plugin" / "plugin.json").write_text('{"name":"cept"}', encoding="utf-8")
+        (path / ".codex-plugin" / "plugin.json").write_text(
+            '{"name":"cept"}', encoding="utf-8"
+        )
     (eidos / "plugin.yaml").write_text("slug: cept\nalias: cept\n", encoding="utf-8")
 
-    scan = cleanup_scan((local.parent, roots / ".codex" / "plugins" / "cache" / "eidos-agi", eidos.parent))
+    scan = cleanup_scan(
+        (
+            local.parent,
+            roots / ".codex" / "plugins" / "cache" / "eidos-agi",
+            eidos.parent,
+        )
+    )
     plan = render_cleanup_plan(scan)
 
     assert "cleanup-cept-sync-derived-copies" in plan
@@ -464,7 +512,9 @@ def test_plugin_doctor_fails_when_skill_references_unavailable_mcp_tool(tmp_path
     server = plugin_root / "mcp_server.py"
     _write_mcp_server(server, ("broken_delegate",))
     (plugin_root / ".mcp.json").write_text(
-        json.dumps({"mcpServers": {"broken": {"command": "python3", "args": [str(server)]}}}),
+        json.dumps(
+            {"mcpServers": {"broken": {"command": "python3", "args": [str(server)]}}}
+        ),
         encoding="utf-8",
     )
     (plugin_root / "skills" / "use-broken" / "SKILL.md").write_text(
@@ -477,7 +527,9 @@ def test_plugin_doctor_fails_when_skill_references_unavailable_mcp_tool(tmp_path
     assert not report.ok
     assert "manifest" in {check.name for check in report.checks if check.ok}
     assert any(check.name == "runtime" and check.ok for check in report.checks)
-    assert any(check.name == "agent-discovery" and not check.ok for check in report.checks)
+    assert any(
+        check.name == "agent-discovery" and not check.ok for check in report.checks
+    )
     assert "broken_collect" in "\n".join(report.blockers)
 
 
@@ -494,7 +546,9 @@ def test_plugin_doctor_passes_manifest_runtime_and_agent_discovery(tmp_path):
     server = plugin_root / "mcp_server.py"
     _write_mcp_server(server, ("healthy_delegate", "healthy_collect"))
     (plugin_root / ".mcp.json").write_text(
-        json.dumps({"mcpServers": {"healthy": {"command": "python3", "args": [str(server)]}}}),
+        json.dumps(
+            {"mcpServers": {"healthy": {"command": "python3", "args": [str(server)]}}}
+        ),
         encoding="utf-8",
     )
     (plugin_root / "skills" / "use-healthy" / "SKILL.md").write_text(
@@ -507,7 +561,11 @@ def test_plugin_doctor_passes_manifest_runtime_and_agent_discovery(tmp_path):
     text = render_plugin_doctor(report)
 
     assert report.ok
-    assert {check.name for check in report.checks} >= {"manifest", "runtime", "agent-discovery"}
+    assert {check.name for check in report.checks} >= {
+        "manifest",
+        "runtime",
+        "agent-discovery",
+    }
     assert "Agentic instruction:" in text
     assert "doctor PASS/FAIL is evidence to reconcile" in text
     assert '"ok": true' in payload
@@ -542,19 +600,26 @@ def test_subconscious_primitive_lists_required_ingredients():
 def test_assess_subconscious_fit_recommends_judgment_agents():
     for name in ("leinad", "scry", "reeves", "kai"):
         result = assess_subconscious_fit(name)
-        assert result.recommendation == "fit", f"{name} should fit but got {result.recommendation}"
+        assert result.recommendation == "fit", (
+            f"{name} should fit but got {result.recommendation}"
+        )
 
 
 def test_assess_subconscious_fit_skips_deterministic_agents():
     for name in ("knox", "capcom", "dewey"):
         result = assess_subconscious_fit(name)
-        assert result.recommendation == "skip", f"{name} should skip but got {result.recommendation}"
+        assert result.recommendation == "skip", (
+            f"{name} should skip but got {result.recommendation}"
+        )
 
 
 def test_assess_subconscious_fit_marks_unknown_for_interview():
     result = assess_subconscious_fit("totally-new-agent")
     assert result.recommendation == "evaluate"
-    assert "interview" in result.reasoning.lower() or "registry" in result.reasoning.lower()
+    assert (
+        "interview" in result.reasoning.lower()
+        or "registry" in result.reasoning.lower()
+    )
 
 
 def test_render_subconscious_criteria_says_optional_not_standard():

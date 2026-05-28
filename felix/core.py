@@ -166,7 +166,9 @@ BRAND_SAFETY_FORBIDDEN_REFERENCES = (
     "dis" + "ney",
     "felix " + "jr",
 )
-BRAND_SAFETY_IGNORED_PARTS = frozenset({".git", ".pytest_cache", ".ruff_cache", ".venv", "felix.egg-info", "__pycache__"})
+BRAND_SAFETY_IGNORED_PARTS = frozenset(
+    {".git", ".pytest_cache", ".ruff_cache", ".venv", "felix.egg-info", "__pycache__"}
+)
 BRAND_SAFETY_TEXT_SUFFIXES = frozenset({"", ".md", ".py", ".toml", ".txt"})
 OVERLAP_STOPWORDS = frozenset(
     {
@@ -287,16 +289,46 @@ SUBCONSCIOUS_PRIMITIVE_INGREDIENTS = (
 
 SUBCONSCIOUS_FIT: dict[str, tuple[str, str]] = {
     # name -> (recommendation, reasoning)
-    "reeves": ("fit", "chief-of-staff routing decisions are judgment work; corrections come from Daniel; long-term plan is the cockpit fleet"),
-    "leinad": ("fit", "first instance of the pattern; adversarial judgment is the canonical use case"),
-    "scry": ("fit", "judgment miner by name; outputs are exactly what the subconscious learns from"),
-    "kai": ("fit", "founder multitool — recommendations across domains have revealable preferences"),
-    "surfari": ("evaluate", "depends on whether output is recommendation (fits) or pure retrieval (skip); interview to decide"),
-    "felix": ("evaluate", "agent-builder could learn Daniel's scaffolding preferences eventually, but premature until felix has more usage"),
-    "kids": ("evaluate", "family operations have a different pressure shape than agent corrections; interview to decide"),
-    "knox": ("skip", "secrets and access must be deterministic; learned drift would be a security regression"),
-    "capcom": ("skip", "communicator is operations-shaped; no judgment to bias and no corrections stream to learn from"),
-    "dewey": ("skip", "retrieval should be deterministic; biased retrieval is a quality bug, not a feature"),
+    "reeves": (
+        "fit",
+        "chief-of-staff routing decisions are judgment work; corrections come from Daniel; long-term plan is the cockpit fleet",
+    ),
+    "leinad": (
+        "fit",
+        "first instance of the pattern; adversarial judgment is the canonical use case",
+    ),
+    "scry": (
+        "fit",
+        "judgment miner by name; outputs are exactly what the subconscious learns from",
+    ),
+    "kai": (
+        "fit",
+        "founder multitool — recommendations across domains have revealable preferences",
+    ),
+    "surfari": (
+        "evaluate",
+        "depends on whether output is recommendation (fits) or pure retrieval (skip); interview to decide",
+    ),
+    "felix": (
+        "evaluate",
+        "agent-builder could learn Daniel's scaffolding preferences eventually, but premature until felix has more usage",
+    ),
+    "kids": (
+        "evaluate",
+        "family operations have a different pressure shape than agent corrections; interview to decide",
+    ),
+    "knox": (
+        "skip",
+        "secrets and access must be deterministic; learned drift would be a security regression",
+    ),
+    "capcom": (
+        "skip",
+        "communicator is operations-shaped; no judgment to bias and no corrections stream to learn from",
+    ),
+    "dewey": (
+        "skip",
+        "retrieval should be deterministic; biased retrieval is a quality bug, not a feature",
+    ),
 }
 
 
@@ -382,7 +414,10 @@ def assess_subconscious_fit(name: str) -> SubconsciousAssessment:
     normalized = name.lower().strip()
     rec, reason = SUBCONSCIOUS_FIT.get(
         normalized,
-        ("evaluate", "agent not in known registry; run `felix interview` first and apply the gating criteria"),
+        (
+            "evaluate",
+            "agent not in known registry; run `felix interview` first and apply the gating criteria",
+        ),
     )
     return SubconsciousAssessment(name=normalized, recommendation=rec, reasoning=reason)
 
@@ -425,7 +460,9 @@ def render_subconscious_template() -> str:
 def render_subconscious_assessment(name: str | None = None) -> str:
     if name:
         result = assess_subconscious_fit(name)
-        marker = {"fit": "ADOPT", "evaluate": "INTERVIEW", "skip": "SKIP"}.get(result.recommendation, "?")
+        marker = {"fit": "ADOPT", "evaluate": "INTERVIEW", "skip": "SKIP"}.get(
+            result.recommendation, "?"
+        )
         return "\n".join(
             [
                 f"Subconscious assessment for {result.name}: {marker}",
@@ -436,7 +473,9 @@ def render_subconscious_assessment(name: str | None = None) -> str:
     lines = ["Subconscious fit across known agents", ""]
     for agent in AGENTS:
         result = assess_subconscious_fit(agent.name)
-        marker = {"fit": "ADOPT", "evaluate": "INTERVIEW", "skip": "SKIP"}.get(result.recommendation, "?")
+        marker = {"fit": "ADOPT", "evaluate": "INTERVIEW", "skip": "SKIP"}.get(
+            result.recommendation, "?"
+        )
         lines.append(f"- {agent.name:<10} {marker:<10} {result.reasoning}")
     return "\n".join(lines)
 
@@ -455,13 +494,17 @@ def fetch_agentic_context(timeout_seconds: float = 10.0, attempts: int = 2) -> s
     last_error: Exception | None = None
     for attempt in range(1, max(1, attempts) + 1):
         try:
-            with urllib.request.urlopen(AGENTIC_INTELLIGENCE_CONTEXT_URL, timeout=timeout_seconds) as response:
+            with urllib.request.urlopen(
+                AGENTIC_INTELLIGENCE_CONTEXT_URL, timeout=timeout_seconds
+            ) as response:
                 return response.read().decode("utf-8")
         except (urllib.error.URLError, TimeoutError) as exc:
             last_error = exc
             if attempt < attempts:
                 time.sleep(0.25)
-    raise RuntimeError(f"Could not fetch agentic intelligence context from {AGENTIC_INTELLIGENCE_CONTEXT_URL}: {last_error}") from last_error
+    raise RuntimeError(
+        f"Could not fetch agentic intelligence context from {AGENTIC_INTELLIGENCE_CONTEXT_URL}: {last_error}"
+    ) from last_error
 
 
 def _brand_safety_files(root: Path) -> tuple[Path, ...]:
@@ -488,7 +531,11 @@ def audit_brand_safety(root: Path | None = None) -> tuple[BrandSafetyFinding, ..
 def render_brand_safety(root: Path | None = None) -> str:
     scan_root = (root or REPO_ROOT).resolve()
     findings = audit_brand_safety(scan_root)
-    lines = [f"Felix brand-safety audit: {'PASS' if not findings else 'FAIL'}", f"root: {scan_root}", ""]
+    lines = [
+        f"Felix brand-safety audit: {'PASS' if not findings else 'FAIL'}",
+        f"root: {scan_root}",
+        "",
+    ]
     if not findings:
         lines.append("- no protected-reference terms found")
         return "\n".join(lines)
@@ -499,7 +546,11 @@ def render_brand_safety(root: Path | None = None) -> str:
 
 def likely_agent_overlaps(text: str) -> tuple[AgentSpec, ...]:
     lowered = text.lower()
-    tokens = {token for token in re.findall(r"[a-z0-9]+", lowered) if len(token) >= 4 and token not in OVERLAP_STOPWORDS}
+    tokens = {
+        token
+        for token in re.findall(r"[a-z0-9]+", lowered)
+        if len(token) >= 4 and token not in OVERLAP_STOPWORDS
+    }
     overlaps: list[AgentSpec] = []
     for agent in AGENTS:
         haystack = f"{agent.name} {agent.role} {agent.next_action}".lower()
@@ -639,11 +690,20 @@ def _load_plugin_json(path: Path) -> dict | None:
 def _plugin_file_presence(root: Path) -> dict[str, bool]:
     return {
         filename: (root / filename).exists()
-        for filename in ("README.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md")
+        for filename in (
+            "README.md",
+            "LICENSE",
+            "CHANGELOG.md",
+            "CONTRIBUTING.md",
+            "CODE_OF_CONDUCT.md",
+            "SECURITY.md",
+        )
     }
 
 
-def _detect_plugin_kind(root: Path, *, has_codex_manifest: bool) -> tuple[str, tuple[str, ...]]:
+def _detect_plugin_kind(
+    root: Path, *, has_codex_manifest: bool
+) -> tuple[str, tuple[str, ...]]:
     has_skills = (root / "skills").exists()
     has_commands = (root / "commands").exists()
     has_mcp = (root / ".mcp.json").exists()
@@ -660,9 +720,13 @@ def _detect_plugin_kind(root: Path, *, has_codex_manifest: bool) -> tuple[str, t
     return "tool", tuple(signals)
 
 
-def plugin_distribution_plan(source: Path, *, target: str = "eidos-marketplace") -> PluginDistributionPlan:
+def plugin_distribution_plan(
+    source: Path, *, target: str = "eidos-marketplace"
+) -> PluginDistributionPlan:
     if target != "eidos-marketplace":
-        raise ValueError("Felix currently supports plugin distribution plans only for target: eidos-marketplace")
+        raise ValueError(
+            "Felix currently supports plugin distribution plans only for target: eidos-marketplace"
+        )
 
     root = source.expanduser().resolve()
     codex_manifest = _load_plugin_json(root / ".codex-plugin" / "plugin.json")
@@ -676,7 +740,9 @@ def plugin_distribution_plan(source: Path, *, target: str = "eidos-marketplace")
         or manifest.get("interface", {}).get("shortDescription")
         or f"{name} plugin"
     )
-    kind_type, signals = _detect_plugin_kind(root, has_codex_manifest=bool(codex_manifest))
+    kind_type, signals = _detect_plugin_kind(
+        root, has_codex_manifest=bool(codex_manifest)
+    )
     common_files = _plugin_file_presence(root)
 
     blockers: list[str] = []
@@ -750,7 +816,9 @@ def plugin_distribution_plan(source: Path, *, target: str = "eidos-marketplace")
     )
 
 
-def render_plugin_distribution_plan(plan: PluginDistributionPlan, *, as_json: bool = False) -> str:
+def render_plugin_distribution_plan(
+    plan: PluginDistributionPlan, *, as_json: bool = False
+) -> str:
     payload = {
         "source": str(plan.source),
         "name": plan.name,
@@ -776,16 +844,30 @@ def render_plugin_distribution_plan(plan: PluginDistributionPlan, *, as_json: bo
         "Required files:",
     ]
     lines.extend(f"- {file_path}" for file_path in plan.required_distribution_files)
-    lines.extend(["", "Marketplace entry:", "```json", json.dumps(plan.marketplace_entry, indent=2), "```", "", "Website:"])
+    lines.extend(
+        [
+            "",
+            "Marketplace entry:",
+            "```json",
+            json.dumps(plan.marketplace_entry, indent=2),
+            "```",
+            "",
+            "Website:",
+        ]
+    )
     lines.append(f"- path: {plan.website_path}")
     lines.append(f"- install: {plan.install_command}")
     _append_agentic_instruction(lines, "plugin_plan")
     lines.extend(["", "Quality and duplicate-code gates:"])
     lines.extend(f"- {gate}" for gate in plan.quality_gates)
     lines.extend(["", "Blockers:"])
-    lines.extend(f"- {blocker}" for blocker in plan.blockers) if plan.blockers else lines.append("- none")
+    lines.extend(
+        f"- {blocker}" for blocker in plan.blockers
+    ) if plan.blockers else lines.append("- none")
     lines.extend(["", "Warnings:"])
-    lines.extend(f"- {warning}" for warning in plan.warnings) if plan.warnings else lines.append("- none")
+    lines.extend(
+        f"- {warning}" for warning in plan.warnings
+    ) if plan.warnings else lines.append("- none")
     return "\n".join(lines)
 
 
@@ -810,9 +892,15 @@ def _list_mcp_tools(root: Path, timeout_seconds: float = 5.0) -> tuple[str, ...]
     tool_names: set[str] = set()
     payload = "\n".join(
         [
-            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
-            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}}),
-            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}),
+            json.dumps(
+                {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}
+            ),
+            json.dumps(
+                {"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}}
+            ),
+            json.dumps(
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}
+            ),
             "",
         ]
     )
@@ -875,7 +963,9 @@ def plugin_doctor(source: Path) -> PluginDoctorReport:
         PluginDoctorCheck(
             "manifest",
             not plan.blockers,
-            "distribution metadata is present" if not plan.blockers else "; ".join(plan.blockers),
+            "distribution metadata is present"
+            if not plan.blockers
+            else "; ".join(plan.blockers),
         )
     ]
 
@@ -887,19 +977,29 @@ def plugin_doctor(source: Path) -> PluginDoctorReport:
         PluginDoctorCheck(
             "runtime",
             runtime_ok,
-            f"MCP tools: {', '.join(tools)}" if tools else ("no MCP server configured" if not has_mcp_manifest else "no MCP tools discovered"),
+            f"MCP tools: {', '.join(tools)}"
+            if tools
+            else (
+                "no MCP server configured"
+                if not has_mcp_manifest
+                else "no MCP tools discovered"
+            ),
         )
     )
 
     missing_refs = tuple(ref for ref in skill_refs if ref not in tools)
     discovery_ok = not missing_refs
     if missing_refs:
-        blockers.append(f"skill references unavailable MCP tools: {', '.join(missing_refs)}")
+        blockers.append(
+            f"skill references unavailable MCP tools: {', '.join(missing_refs)}"
+        )
     checks.append(
         PluginDoctorCheck(
             "agent-discovery",
             discovery_ok,
-            "skill tool references match MCP tools" if discovery_ok else f"missing tools: {', '.join(missing_refs)}",
+            "skill tool references match MCP tools"
+            if discovery_ok
+            else f"missing tools: {', '.join(missing_refs)}",
         )
     )
     ok = all(check.ok for check in checks)
@@ -940,21 +1040,36 @@ def render_plugin_doctor(report: PluginDoctorReport, *, as_json: bool = False) -
         "Checks:",
     ]
     for check in report.checks:
-        lines.append(f"- {check.name}: {'PASS' if check.ok else 'FAIL'} — {check.detail}")
+        lines.append(
+            f"- {check.name}: {'PASS' if check.ok else 'FAIL'} — {check.detail}"
+        )
     lines.extend(["", "MCP tools:"])
-    lines.extend(f"- {tool}" for tool in report.tools) if report.tools else lines.append("- none")
+    lines.extend(
+        f"- {tool}" for tool in report.tools
+    ) if report.tools else lines.append("- none")
     lines.extend(["", "Skill tool references:"])
-    lines.extend(f"- {ref}" for ref in report.skill_tool_references) if report.skill_tool_references else lines.append("- none")
+    lines.extend(
+        f"- {ref}" for ref in report.skill_tool_references
+    ) if report.skill_tool_references else lines.append("- none")
     lines.extend(["", "Blockers:"])
-    lines.extend(f"- {blocker}" for blocker in report.blockers) if report.blockers else lines.append("- none")
+    lines.extend(
+        f"- {blocker}" for blocker in report.blockers
+    ) if report.blockers else lines.append("- none")
     lines.extend(["", "Warnings:"])
-    lines.extend(f"- {warning}" for warning in report.warnings) if report.warnings else lines.append("- none")
+    lines.extend(
+        f"- {warning}" for warning in report.warnings
+    ) if report.warnings else lines.append("- none")
     _append_agentic_instruction(lines, "plugin_doctor")
     return "\n".join(lines)
 
 
 def cleanup_scan(roots: tuple[Path, ...] = DEFAULT_CLEANUP_ROOTS) -> CleanupScan:
-    copies = tuple(sorted(_cleanup_copies(roots), key=lambda copy: (copy.slug, copy.surface, str(copy.path))))
+    copies = tuple(
+        sorted(
+            _cleanup_copies(roots),
+            key=lambda copy: (copy.slug, copy.surface, str(copy.path)),
+        )
+    )
     return CleanupScan(copies=copies, items=tuple(_cleanup_items(copies)))
 
 
@@ -966,13 +1081,22 @@ def render_cleanup_scan(scan: CleanupScan, *, as_json: bool = False) -> str:
     }
     if as_json:
         return json.dumps(payload, indent=2)
-    lines = ["Felix cleanup scan", f"copies: {len(scan.copies)}", f"items: {len(scan.items)}", "", "Copies:"]
+    lines = [
+        "Felix cleanup scan",
+        f"copies: {len(scan.copies)}",
+        f"items: {len(scan.items)}",
+        "",
+        "Copies:",
+    ]
     for copy in scan.copies:
         alias = f" alias={copy.alias}" if copy.alias else ""
         lines.append(f"- {copy.slug} [{copy.surface}]{alias}: {copy.path}")
     if scan.items:
         lines.extend(["", "Cleanup items:"])
-        lines.extend(f"- {item.id} {item.priority} {item.kind}: {item.problem}" for item in scan.items)
+        lines.extend(
+            f"- {item.id} {item.priority} {item.kind}: {item.problem}"
+            for item in scan.items
+        )
     _append_agentic_instruction(lines, "cleanup_scan")
     return "\n".join(lines)
 
@@ -1022,7 +1146,9 @@ def render_cleanup_plan(scan: CleanupScan, *, as_json: bool = False) -> str:
     return "\n".join(lines)
 
 
-def cleanup_apply(item_id: str, *, confirm: bool, roots: tuple[Path, ...] = DEFAULT_CLEANUP_ROOTS) -> dict:
+def cleanup_apply(
+    item_id: str, *, confirm: bool, roots: tuple[Path, ...] = DEFAULT_CLEANUP_ROOTS
+) -> dict:
     matches = [item for item in cleanup_scan(roots).items if item.id == item_id]
     if not matches:
         return {"ok": False, "item_id": item_id, "error": "cleanup item not found"}
@@ -1036,14 +1162,27 @@ def cleanup_apply(item_id: str, *, confirm: bool, roots: tuple[Path, ...] = DEFA
             "apply_command": list(item.apply_command),
         }
     if item.kind != "duplicate-live-install" or not item.apply_command:
-        return {"ok": False, "item_id": item_id, "error": "cleanup item is not auto-applicable"}
+        return {
+            "ok": False,
+            "item_id": item_id,
+            "error": "cleanup item is not auto-applicable",
+        }
     remove_path = Path(item.apply_command[-1]).expanduser().resolve()
     allowed_root = (Path.home() / ".eidos" / "plugins").resolve()
     if allowed_root not in remove_path.parents:
-        return {"ok": False, "item_id": item_id, "error": f"refusing to remove outside {allowed_root}: {remove_path}"}
+        return {
+            "ok": False,
+            "item_id": item_id,
+            "error": f"refusing to remove outside {allowed_root}: {remove_path}",
+        }
     if remove_path.exists():
         shutil.rmtree(remove_path)
-    return {"ok": True, "item_id": item_id, "removed": str(remove_path), "validation": list(item.validation)}
+    return {
+        "ok": True,
+        "item_id": item_id,
+        "removed": str(remove_path),
+        "validation": list(item.validation),
+    }
 
 
 def _cleanup_copies(roots: tuple[Path, ...]) -> list[CleanupPluginCopy]:
@@ -1062,11 +1201,20 @@ def _cleanup_copies(roots: tuple[Path, ...]) -> list[CleanupPluginCopy]:
 
 def _collect_cleanup_markers(root: Path, dirs: set[Path], *, recursive: bool) -> None:
     paths = root.rglob if recursive else root.glob
-    for marker in (".codex-plugin/plugin.json", ".claude-plugin/plugin.json", "plugin.yaml", ".mcp.json"):
+    for marker in (
+        ".codex-plugin/plugin.json",
+        ".claude-plugin/plugin.json",
+        "plugin.yaml",
+        ".mcp.json",
+    ):
         for path in paths(marker):
             if "__pycache__" in path.parts or ".pytest_cache" in path.parts:
                 continue
-            dirs.add(path.parents[1] if marker in {".codex-plugin/plugin.json", ".claude-plugin/plugin.json"} else path.parent)
+            dirs.add(
+                path.parents[1]
+                if marker in {".codex-plugin/plugin.json", ".claude-plugin/plugin.json"}
+                else path.parent
+            )
 
 
 def _cleanup_copy(directory: Path) -> CleanupPluginCopy:
@@ -1075,7 +1223,9 @@ def _cleanup_copy(directory: Path) -> CleanupPluginCopy:
     description = manifest.get("description")
     if not description and isinstance(interface, dict):
         description = interface.get("shortDescription", "")
-    raw_slug = str(manifest.get("slug") or manifest.get("name") or directory.name).strip()
+    raw_slug = str(
+        manifest.get("slug") or manifest.get("name") or directory.name
+    ).strip()
     slug = normalize_plugin_name(raw_slug)
     return CleanupPluginCopy(
         name=slug,
@@ -1092,7 +1242,10 @@ def _cleanup_manifest(directory: Path) -> dict:
         try:
             import yaml
 
-            data = yaml.safe_load((directory / "plugin.yaml").read_text(encoding="utf-8")) or {}
+            data = (
+                yaml.safe_load((directory / "plugin.yaml").read_text(encoding="utf-8"))
+                or {}
+            )
             if isinstance(data, dict):
                 return data
         except Exception:
@@ -1146,7 +1299,10 @@ def _cleanup_items(copies: tuple[CleanupPluginCopy, ...]) -> list[CleanupItem]:
                             problem=f"{duplicate.path} and {canonical.path} install the same plugin slug",
                             impact=f"live Eidos resolution may pick {duplicate.path.name} instead of the canonical-looking folder",
                             proposed_action=f"remove duplicate live install {duplicate.path}",
-                            validation=(f"eidos plugin show {slug}", "eidos plugin list"),
+                            validation=(
+                                f"eidos plugin show {slug}",
+                                "eidos plugin list",
+                            ),
                             rollback=f"restore with: cp -R {canonical.path} {duplicate.path}",
                             paths=(duplicate.path, canonical.path),
                             apply_command=("rm", "-rf", str(duplicate.path)),
@@ -1162,7 +1318,10 @@ def _cleanup_items(copies: tuple[CleanupPluginCopy, ...]) -> list[CleanupItem]:
                             problem=f"multiple live Eidos installs share slug {slug} but are not identical",
                             impact="Eidos may route to a stale or behaviorally different plugin",
                             proposed_action="compare files, choose canonical owner, sync or retire the noncanonical copy",
-                            validation=(f"eidos plugin show {slug}", "eidos plugin list"),
+                            validation=(
+                                f"eidos plugin show {slug}",
+                                "eidos plugin list",
+                            ),
                             rollback="copy retired directory back from backup if validation fails",
                             paths=tuple(copy.path for copy in eidos_live),
                         )
@@ -1181,7 +1340,10 @@ def _cleanup_items(copies: tuple[CleanupPluginCopy, ...]) -> list[CleanupItem]:
                     problem=f"{len(group)} copies share slug/name {slug}",
                     impact="copies may be expected, but stale derived copies can route agents to old behavior",
                     proposed_action=f"treat {canonical.path} as canonical source, validate it, then sync or reinstall derived copies",
-                    validation=(f"felix plugin doctor {canonical.path}", "plugin validation for derived plugin copies"),
+                    validation=(
+                        f"felix plugin doctor {canonical.path}",
+                        "plugin validation for derived plugin copies",
+                    ),
                     rollback="no filesystem action proposed",
                     paths=tuple(copy.path for copy in group),
                     canonical_path=canonical.path,
@@ -1190,7 +1352,9 @@ def _cleanup_items(copies: tuple[CleanupPluginCopy, ...]) -> list[CleanupItem]:
                     suggested_commands=commands,
                 )
             )
-    return sorted(items, key=lambda item: (item.priority, item.kind, item.slug, item.id))
+    return sorted(
+        items, key=lambda item: (item.priority, item.kind, item.slug, item.id)
+    )
 
 
 def _unexpected_duplicate_surfaces(group: list[CleanupPluginCopy]) -> bool:
@@ -1205,41 +1369,62 @@ def _unexpected_duplicate_surfaces(group: list[CleanupPluginCopy]) -> bool:
     return surfaces not in expected_sets
 
 
-def _canonical_eidos_copy(slug: str, copies: list[CleanupPluginCopy]) -> CleanupPluginCopy:
+def _canonical_eidos_copy(
+    slug: str, copies: list[CleanupPluginCopy]
+) -> CleanupPluginCopy:
     for copy in copies:
         if copy.path.name == slug:
             return copy
     return sorted(copies, key=lambda copy: str(copy.path))[0]
 
 
-def _infer_canonical_copy(slug: str, copies: list[CleanupPluginCopy]) -> CleanupPluginCopy:
+def _infer_canonical_copy(
+    slug: str, copies: list[CleanupPluginCopy]
+) -> CleanupPluginCopy:
     source_repo = Path.home() / "repos-eidos-agi" / slug
     for copy in copies:
         if source_repo in (copy.path, *copy.path.parents):
             return copy
-    for surface in ("source-repo", "local-plugin", "marketplace", "eidos-global", "codex-cache"):
+    for surface in (
+        "source-repo",
+        "local-plugin",
+        "marketplace",
+        "eidos-global",
+        "codex-cache",
+    ):
         candidates = [copy for copy in copies if copy.surface == surface]
         if candidates:
             return sorted(candidates, key=lambda copy: str(copy.path))[0]
     return sorted(copies, key=lambda copy: str(copy.path))[0]
 
 
-def _sync_commands(canonical: CleanupPluginCopy, derived: tuple[CleanupPluginCopy, ...]) -> tuple[str, ...]:
+def _sync_commands(
+    canonical: CleanupPluginCopy, derived: tuple[CleanupPluginCopy, ...]
+) -> tuple[str, ...]:
     commands = [f"felix plugin doctor {canonical.path}"]
     for copy in derived:
-        if copy.surface in {"codex-cache", "marketplace", "local-plugin", "source-repo"}:
+        if copy.surface in {
+            "codex-cache",
+            "marketplace",
+            "local-plugin",
+            "source-repo",
+        }:
             commands.append(
                 "rsync -a --delete --exclude '.git' --exclude '__pycache__' "
                 f"{canonical.path}/ {copy.path}/"
             )
         elif copy.surface == "eidos-global":
-            commands.append(f"eidos plugin install {canonical.path} --scope global --force")
+            commands.append(
+                f"eidos plugin install {canonical.path} --scope global --force"
+            )
         else:
             commands.append(f"# inspect derived copy manually: {copy.path}")
     return tuple(commands)
 
 
-def _copy_status(canonical: CleanupPluginCopy, derived: tuple[CleanupPluginCopy, ...]) -> tuple[str, ...]:
+def _copy_status(
+    canonical: CleanupPluginCopy, derived: tuple[CleanupPluginCopy, ...]
+) -> tuple[str, ...]:
     statuses: list[str] = []
     for copy in derived:
         if not copy.path.exists():
@@ -1264,7 +1449,11 @@ def _critical_plugin_files_equal(left: Path, right: Path) -> bool:
         for folder in ("skills", "commands", "schemas", "adapters"):
             base = root / folder
             if base.exists():
-                rels.update(str(path.relative_to(root)) for path in base.rglob("*") if path.is_file())
+                rels.update(
+                    str(path.relative_to(root))
+                    for path in base.rglob("*")
+                    if path.is_file()
+                )
     for rel in sorted(rels):
         left_file = left / rel
         right_file = right / rel
@@ -1318,7 +1507,9 @@ def _cleanup_item_payload(item: CleanupItem) -> dict:
         "rollback": item.rollback,
         "paths": [str(path) for path in item.paths],
         "apply_command": list(item.apply_command),
-        "canonical_path": str(item.canonical_path) if item.canonical_path is not None else None,
+        "canonical_path": str(item.canonical_path)
+        if item.canonical_path is not None
+        else None,
         "derived_paths": [str(path) for path in item.derived_paths],
         "copy_status": list(item.copy_status),
         "suggested_commands": list(item.suggested_commands),
@@ -1326,7 +1517,9 @@ def _cleanup_item_payload(item: CleanupItem) -> dict:
 
 
 def _title_for(agent_name: str) -> str:
-    return " ".join(part.capitalize() for part in normalize_agent_name(agent_name).split("-"))
+    return " ".join(
+        part.capitalize() for part in normalize_agent_name(agent_name).split("-")
+    )
 
 
 def scaffold_files(name: str, root: Path | None = None) -> tuple[ScaffoldFile, ...]:
@@ -1334,9 +1527,15 @@ def scaffold_files(name: str, root: Path | None = None) -> tuple[ScaffoldFile, .
     package_name = package_name_for(agent_name)
     title = _title_for(agent_name)
     target = (root or Path.cwd() / agent_name).resolve()
-    cli_template = (AGENT_TEMPLATE_ROOT / "cli.py").read_text(encoding="utf-8").replace('prog="<agent-cli>"', f'prog="{agent_name}"')
+    cli_template = (
+        (AGENT_TEMPLATE_ROOT / "cli.py")
+        .read_text(encoding="utf-8")
+        .replace('prog="<agent-cli>"', f'prog="{agent_name}"')
+    )
     files = (
-        ScaffoldFile(target / "AGENTS.md", AGENT_WAKEUP_TEMPLATE.read_text(encoding="utf-8")),
+        ScaffoldFile(
+            target / "AGENTS.md", AGENT_WAKEUP_TEMPLATE.read_text(encoding="utf-8")
+        ),
         ScaffoldFile(
             target / "README.md",
             "\n".join(
@@ -1350,7 +1549,7 @@ def scaffold_files(name: str, root: Path | None = None) -> tuple[ScaffoldFile, .
                     "```bash",
                     f"{agent_name} --help",
                     f"{agent_name} agentic-context-source",
-                    f"{agent_name} agent \"describe the work\"",
+                    f'{agent_name} agent "describe the work"',
                     "```",
                     "",
                     "## Agentic Intelligence",
@@ -1385,8 +1584,13 @@ def scaffold_files(name: str, root: Path | None = None) -> tuple[ScaffoldFile, .
                 ]
             ),
         ),
-        ScaffoldFile(target / package_name / "__init__.py", '"""Felix-built agent package."""\n'),
-        ScaffoldFile(target / package_name / "agentic_context.py", (AGENT_TEMPLATE_ROOT / "agentic_context.py").read_text(encoding="utf-8")),
+        ScaffoldFile(
+            target / package_name / "__init__.py", '"""Felix-built agent package."""\n'
+        ),
+        ScaffoldFile(
+            target / package_name / "agentic_context.py",
+            (AGENT_TEMPLATE_ROOT / "agentic_context.py").read_text(encoding="utf-8"),
+        ),
         ScaffoldFile(target / package_name / "cli.py", cli_template),
         ScaffoldFile(
             target / "tests" / "test_cli.py",
@@ -1406,7 +1610,7 @@ def scaffold_files(name: str, root: Path | None = None) -> tuple[ScaffoldFile, .
                     "    output = capsys.readouterr().out",
                     '    assert "Have:" in output',
                     '    assert "Want:" in output',
-                    "    assert \"Don't want:\" in output",
+                    '    assert "Don\'t want:" in output',
                     "",
                 ]
             ),
@@ -1453,18 +1657,26 @@ def scaffold_files(name: str, root: Path | None = None) -> tuple[ScaffoldFile, .
             f"---\ntitle: {title} Self-Improvement Loop\n---\n\n# {title} Self-Improvement Loop\n\nWhen this agent learns something durable, update the wiki, task list, tests, and CLI behavior as needed.\n",
         ),
         ScaffoldFile(
-            target / "wiki" / agent_name / "projects" / "main" / "tasks" / "001-bootstrap.md",
+            target
+            / "wiki"
+            / agent_name
+            / "projects"
+            / "main"
+            / "tasks"
+            / "001-bootstrap.md",
             f"---\ntitle: Bootstrap {title}\nstatus: todo\npriority: high\n---\n\n# Bootstrap {title}\n\nVerify CLI, wiki, tasks, tests, install, and router entry.\n",
         ),
         ScaffoldFile(
             target / "assets" / f"{agent_name}-image-prompt.md",
-            f"Create an original mascot or identity image for an open-source CLI named {title}. Include the exact readable wordmark \"{title}\" prominently. Do not resemble existing characters, brands, mascots, logos, or protected designs.\n",
+            f'Create an original mascot or identity image for an open-source CLI named {title}. Include the exact readable wordmark "{title}" prominently. Do not resemble existing characters, brands, mascots, logos, or protected designs.\n',
         ),
     )
     return files
 
 
-def scaffold(name: str, root: Path | None = None, *, write: bool = False, force: bool = False) -> ScaffoldResult:
+def scaffold(
+    name: str, root: Path | None = None, *, write: bool = False, force: bool = False
+) -> ScaffoldResult:
     files = scaffold_files(name, root=root)
     target = files[0].path.parent
     skipped = tuple(file.path for file in files if file.path.exists() and not force)
@@ -1575,13 +1787,31 @@ def self_checks() -> tuple[SelfCheck, ...]:
         SelfCheck("readme", (REPO_ROOT / "README.md").exists(), "README.md"),
         SelfCheck("license", (REPO_ROOT / "LICENSE").exists(), "LICENSE"),
         SelfCheck("changelog", (REPO_ROOT / "CHANGELOG.md").exists(), "CHANGELOG.md"),
-        SelfCheck("contributing", (REPO_ROOT / "CONTRIBUTING.md").exists(), "CONTRIBUTING.md"),
+        SelfCheck(
+            "contributing", (REPO_ROOT / "CONTRIBUTING.md").exists(), "CONTRIBUTING.md"
+        ),
         SelfCheck("security", (REPO_ROOT / "SECURITY.md").exists(), "SECURITY.md"),
-        SelfCheck("code_of_conduct", (REPO_ROOT / "CODE_OF_CONDUCT.md").exists(), "CODE_OF_CONDUCT.md"),
-        SelfCheck("ci", (REPO_ROOT / ".github" / "workflows" / "ci.yml").exists(), ".github/workflows/ci.yml"),
-        SelfCheck("mascot", (REPO_ROOT / "assets" / "felix-mascot.png").exists(), "assets/felix-mascot.png"),
+        SelfCheck(
+            "code_of_conduct",
+            (REPO_ROOT / "CODE_OF_CONDUCT.md").exists(),
+            "CODE_OF_CONDUCT.md",
+        ),
+        SelfCheck(
+            "ci",
+            (REPO_ROOT / ".github" / "workflows" / "ci.yml").exists(),
+            ".github/workflows/ci.yml",
+        ),
+        SelfCheck(
+            "mascot",
+            (REPO_ROOT / "assets" / "felix-mascot.png").exists(),
+            "assets/felix-mascot.png",
+        ),
         SelfCheck("wiki", WIKI_ROOT.exists(), str(WIKI_ROOT)),
-        SelfCheck("task_list", (WIKI_ROOT / "projects" / "agent-platform" / "tasks").exists(), "Scridos task list"),
+        SelfCheck(
+            "task_list",
+            (WIKI_ROOT / "projects" / "agent-platform" / "tasks").exists(),
+            "Scridos task list",
+        ),
     ]
     return tuple(checks)
 
@@ -1654,9 +1884,11 @@ def scaffold_plan(name: str) -> str:
             ]
         )
     assessment = assess_subconscious_fit(agent_name)
-    marker = {"fit": "consider adopting", "evaluate": "interview to decide", "skip": "do not adopt"}.get(
-        assessment.recommendation, "evaluate"
-    )
+    marker = {
+        "fit": "consider adopting",
+        "evaluate": "interview to decide",
+        "skip": "do not adopt",
+    }.get(assessment.recommendation, "evaluate")
     lines.append(
         f"- subconscious primitive: {marker} ({assessment.reasoning}). "
         "Run `felix subconscious criteria` for gating, `felix subconscious template` for ingredients."
