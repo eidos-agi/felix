@@ -8,6 +8,8 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ### Added
 
+- Versioned OKF v0.2 public curriculum and okflify build for `felix.eidosagi.com`.
+- Five-stage learning path, durable growth loop, public/private publication gate, and curriculum release notes.
 - `felix cleanup scan`, `felix cleanup plan`, and guarded `felix cleanup apply` for duplicate plugin/software cleanup.
 - `Agentic instruction:` sections and JSON `agentic_instruction` arrays for plugin planning, plugin doctor, and cleanup commands.
 

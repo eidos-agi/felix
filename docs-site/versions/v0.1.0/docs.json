@@ -1,0 +1,10 @@
+{
+  "name": "Felix Curriculum",
+  "colors": { "primary": "#E76F3C", "light": "#FFB38A", "dark": "#9E3F1F" },
+  "fonts": { "family": "Manrope", "heading": "Manrope" },
+  "appearance": { "default": "system" },
+  "background": { "decoration": "gradient" },
+  "styling": { "eyebrows": "section" },
+  "home": { "href": "/", "label": "Latest" },
+  "github": { "href": "https://github.com/eidos-agi/felix", "label": "Source", "title": "Felix on GitHub" }
+}

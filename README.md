@@ -29,6 +29,14 @@ Public repo:
 https://github.com/eidos-agi/felix
 ```
 
+Public curriculum:
+
+```text
+https://felix.eidosagi.com
+```
+
+The versioned source and okflify build live in [`docs-site`](docs-site/README.md).
+
 ## Install / Run
 
 Felix is public alpha. Until the first packaged release is published, run it from a source checkout:
