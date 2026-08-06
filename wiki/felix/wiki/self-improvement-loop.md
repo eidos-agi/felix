@@ -17,3 +17,5 @@ Signals:
 - boundaries are unclear
 
 When Felix learns, it should update the wiki, task list, and CLI behavior.
+
+The Codex plugin exposes this as the `self-improve-felix` skill. A run must start from observed evidence, make the smallest canonical repair, prove it, and stop. It may prepare a public-safe GitHub suggestion, but it must never phone home automatically or leak private maintainer context.

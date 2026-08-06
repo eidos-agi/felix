@@ -85,6 +85,10 @@ felix scaffold-plan capcom
 felix scaffold-plan dewey
 ```
 
+## Self-improvement plugin
+
+The public Codex plugin includes `self-improve-felix`: one observed gap, one canonical repair, one proof, and one durable learning promotion. Its optional phone-home output is a redacted suggestion for the public GitHub issue tracker. Nothing is sent automatically.
+
 ## What Felix Enforces
 
 Felix builds and maintains agents. It does not become the operating system, the secrets vault, the communicator, the web surfer, or the adversarial reviewer.

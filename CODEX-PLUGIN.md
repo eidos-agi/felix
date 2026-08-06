@@ -1,8 +1,10 @@
 # Felix Codex Plugin
 
-Felix is an Eidos AGI Codex plugin that tells Codex to use the live `felix` CLI for agent-building, agent standards, scaffold planning, maintainer loops, and repo-health work.
+Felix is an Eidos AGI Codex plugin that tells Codex to use the live `felix` CLI for agent-building, agent standards, scaffold planning, maintainer loops, repo-health work, and bounded self-improvement.
 
 The architecture is CLI-first. Codex plugins and MCP shims should be small pointers into CLIs, not giant inventories of tools. Felix provides progressive reveal through top-level help, `doctor`, `standards`, `interview`, `scaffold-plan`, `plugin`, and agent-oriented subcommands.
+
+The canonical plugin manifest is `.codex-plugin/plugin.json`. `skills/self-improve-felix` runs one evidence-based maintenance loop and may prepare a redacted, human-reviewed GitHub suggestion. It never sends telemetry or creates an issue by default.
 
 ## Eidos AGI Plugin Family
 
@@ -71,4 +73,10 @@ felix --help
 felix doctor
 felix standards
 felix-of-felix --help
+```
+
+Self-improvement prompt:
+
+```text
+Improve Felix from observed evidence and prepare an unsent phone-home suggestion.
 ```

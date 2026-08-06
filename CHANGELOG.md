@@ -8,6 +8,8 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ### Added
 
+- Canonical Codex plugin manifest and bounded `self-improve-felix` skill.
+- Opt-in, redacted phone-home suggestion format with no automatic telemetry or issue creation.
 - Versioned OKF v0.2 public curriculum and okflify build for `felix.eidosagi.com`.
 - Five-stage learning path, durable growth loop, public/private publication gate, and curriculum release notes.
 - `felix cleanup scan`, `felix cleanup plan`, and guarded `felix cleanup apply` for duplicate plugin/software cleanup.

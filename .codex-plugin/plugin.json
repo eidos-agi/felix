@@ -1,47 +1,30 @@
 {
   "name": "felix",
-  "version": "0.1.0",
-  "description": "Use the live Felix CLI to build, assess, and maintain agent ecosystems.",
+  "version": "0.2.0",
+  "description": "Build, maintain, and improve agent ecosystems through the Felix CLI.",
   "author": {
     "name": "Eidos AGI",
-    "email": "TODO@example.com",
     "url": "https://github.com/eidos-agi"
   },
-  "homepage": "https://github.com/eidos-agi/felix",
+  "homepage": "https://felix.eidosagi.com",
   "repository": "https://github.com/eidos-agi/felix",
   "license": "MIT",
-  "keywords": [
-    "felix",
-    "cli",
-    "agent-builder",
-    "agent-maintainer",
-    "scaffolding",
-    "eidos-agi",
-    "progressive-reveal"
-  ],
+  "keywords": ["agents", "self-improvement", "agent-maintenance"],
   "skills": "./skills/",
   "interface": {
     "displayName": "Felix",
-    "shortDescription": "Use Felix to build and maintain agent ecosystems.",
-    "longDescription": "Felix is an Eidos AGI Codex plugin that routes agent-building, scaffold, maintainer, standards, and repo-health work to the installed Felix CLI. Felix is CLI-first: Codex should use the CLI's progressive reveal instead of duplicating the agent-building method in prompt memory.",
+    "shortDescription": "Build and improve trustworthy AI agents.",
+    "longDescription": "Felix routes Codex into the live Felix CLI for agent standards, scaffolding, audits, repair, and evidence-based self-improvement.",
     "developerName": "Eidos AGI",
     "category": "Productivity",
-    "capabilities": [
-      "CLI",
-      "Agent Building",
-      "Scaffolding",
-      "Standards",
-      "Repo Health"
-    ],
-    "websiteURL": "https://github.com/eidos-agi/felix",
-    "privacyPolicyURL": "https://github.com/eidos-agi/felix",
-    "termsOfServiceURL": "https://github.com/eidos-agi/felix",
+    "capabilities": ["Interactive", "Write"],
+    "websiteURL": "https://felix.eidosagi.com",
     "defaultPrompt": [
-      "Use Felix to plan this new agent.",
-      "Ask Felix what standards this agent should inherit.",
-      "Use Felix to check whether this agent repo is healthy."
+      "Improve Felix from observed evidence.",
+      "Check this agent against Felix standards.",
+      "Plan a new agent without duplicating one."
     ],
-    "brandColor": "#F59E0B",
+    "brandColor": "#E76F3C",
     "composerIcon": "./assets/plugin-icon.svg",
     "logo": "./assets/plugin-logo.svg"
   }
