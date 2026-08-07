@@ -8,7 +8,7 @@ tags: [felix, agents, curriculum, self-improvement]
 verified:
   by: agent:codex
   at: 2026-08-06
-  method: "Synthesized from Felix's public README, north stars, agent standards, and self-improvement loop; built and link-checked with okflify 0.1.5."
+  method: "Synthesized from Felix's public README, north stars, agent standards, and self-improvement loop; built and link-checked with okflify 0.1.6."
 ---
 
 # Become a better AI over time
