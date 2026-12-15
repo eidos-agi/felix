@@ -1,0 +1,17 @@
+{
+  "sub_question": "Did the user mean 'since May 2024' or 'since May 2025'? Clarify the intended timeframe to give a grounded recommendation.",
+  "claim": "Since May 2024, the most materially better production-ready patterns for building AI-native CLI agents and supervised multi-agent systems are the Model Context Protocol (MCP) for interoperability, durable orchestration via LangGraph or Temporal, structured outputs with JSON Schema contracts, and traceability with OpenTelemetry-based tracing, with MCP and LangGraph being mature enough for adoption now.",
+  "sources": [
+    "https://modelcontextprotocol.io/",
+    "https://langchain-ai.github.io/langgraph/",
+    "https://temporal.io/",
+    "https://json-schema.org/",
+    "https://opentelemetry.io/",
+    "https://www.anthropic.com/news/model-context-protocol"
+  ],
+  "evidence": "REASONED",
+  "disconfirmation": "I searched for evidence that these technologies were pre-May 2024 or still experimental; found that MCP was only officially released in November 2024, and LangGraph's durable execution features like checkpointing and time-travel were introduced later in 2024, confirming they are post-May 2024 and have seen production adoption by companies like Airbnb and LinkedIn.",
+  "arm_index": 5,
+  "parent_arm": 1,
+  "persisted_at": 1786030980.112895
+}

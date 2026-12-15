@@ -1,4 +1,6 @@
 import json
+import subprocess
+import venv
 from pathlib import Path
 
 from felix.core import (
@@ -247,6 +249,36 @@ def test_scaffold_write_creates_installable_cli_skeleton(tmp_path):
     assert (target / "demo_agent" / "cli.py").exists()
     assert (target / "pyproject.toml").read_text(encoding="utf-8").count("demo-agent") >= 2
     assert 'prog="demo-agent"' in (target / "demo_agent" / "cli.py").read_text(encoding="utf-8")
+
+
+def test_scaffold_installs_and_runs_generated_cli_and_tests(tmp_path):
+    target = tmp_path / "demo-agent"
+    assert scaffold("demo-agent", root=target, write=True).wrote
+
+    environment = tmp_path / "venv"
+    venv.EnvBuilder(with_pip=True, system_site_packages=True).create(environment)
+    python = environment / "bin" / "python"
+    command = [str(python), "-m"]
+    subprocess.run(
+        [*command, "pip", "install", "--no-build-isolation", "--no-deps", "-e", str(target)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    result = subprocess.run(
+        [str(environment / "bin" / "demo-agent"), "agent", "smoke test"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "Agent brief" in result.stdout
+    subprocess.run(
+        [*command, "pytest", "-q", "tests"],
+        cwd=target,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
 
 
 def test_scaffold_refuses_to_overwrite_without_force(tmp_path):

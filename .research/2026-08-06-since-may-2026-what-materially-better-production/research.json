@@ -1,0 +1,55 @@
+{
+  "format": "orf",
+  "orf_version": "0.2.0",
+  "okf_version": "0.2",
+  "version": "0.3.0-orf",
+  "projectName": "2026-08-06-since-may-2026-what-materially-better-production",
+  "phase": "research",
+  "question": "Since May 2026, what materially better, production-ready patterns, standards, or tools have emerged for building AI-native command-line agents and supervised multi-agent systems? Evaluate what a public agent-builder like Felix should adopt now. Prioritize primary sources and concrete capabilities: agent protocol/runtime interoperability, durable orchestration, tool/CLI composition, structured outputs and contracts, evaluation/traceability, authority and human-in-the-loop gates. Give a short ranked recommendation with source links and explicitly distinguish mature adoption from experiments.",
+  "status": "done",
+  "approval": "go",
+  "tool": "eidos-squiddie",
+  "backend": "body=claude_sdk+arms=openrouter",
+  "cost_model": "fixed-subscription",
+  "external_cost_usd": 0.0,
+  "confirmed": 1,
+  "reasoned": 2,
+  "unverified": 7,
+  "completeness_ok": true,
+  "completeness_fails": [],
+  "concerns": [
+    "squiddie-research"
+  ],
+  "brief": {
+    "question": "Since May 2026, what materially better, production-ready patterns, standards, or tools have emerged for building AI-native command-line agents and supervised multi-agent systems? Evaluate what a public agent-builder like Felix should adopt now. Prioritize primary sources and concrete capabilities: agent protocol/runtime interoperability, durable orchestration, tool/CLI composition, structured outputs and contracts, evaluation/traceability, authority and human-in-the-loop gates. Give a short ranked recommendation with source links and explicitly distinguish mature adoption from experiments.",
+    "goal": "smoke",
+    "scope": "",
+    "audience": "",
+    "constraints": [],
+    "success_looks_like": "graded findings + pack"
+  },
+  "plan": {
+    "k": 2,
+    "sub_questions": [
+      "Since May 2026, what materially better, production-ready patterns, standards, or tools have emerged for building AI-native command-line agents and supervised multi-agent systems? Evaluate what a public agent-builder like Felix should adopt now. Prioritize primary sources and concrete capabilities: agent protocol/runtime interoperability, durable orchestration, tool/CLI composition, structured outputs and contracts, evaluation/traceability, authority and human-in-the-loop gates. Give a short ranked recommendation with source links and explicitly distinguish mature adoption from experiments.",
+      "Disconfirming evidence for: Since May 2026, what materially better, production-ready patterns, standards, or tools have emerged for building AI-native command-line agents and supervised multi-agent systems? Evaluate what a public agent-builder like Felix should adopt now. Prioritize primary sources and concrete capabilities: agent protocol/runtime interoperability, durable orchestration, tool/CLI composition, structured outputs and contracts, evaluation/traceability, authority and human-in-the-loop gates. Give a short ranked recommendation with source links and explicitly distinguish mature adoption from experiments."
+    ],
+    "estimate": "quick"
+  },
+  "at": "2026-08-06",
+  "formats": [
+    "index.md",
+    "log.md",
+    "findings/",
+    "FINDINGS.md",
+    "index.html",
+    "emf/",
+    "research.json"
+  ],
+  "orf_validate": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0,
+    "paths": 11
+  }
+}

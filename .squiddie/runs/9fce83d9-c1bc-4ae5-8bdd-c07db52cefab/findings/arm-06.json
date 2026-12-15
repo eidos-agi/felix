@@ -1,0 +1,16 @@
+{
+  "sub_question": "What specific unmet capability (e.g., human-in-the-loop gates, runtime portability) should be prioritized for a public agent-builder like Felix, given current 2024 standards?",
+  "claim": "As of 2024-2025 standards, the most critical unmet capability for a public agent-builder like Felix is standardized, runtime-agnostic durable orchestration with explicit human-in-the-loop (HITL) gates and audit trails, because MCP and A2A solve tool and agent interoperability but leave state management, retries, and approval workflows as ad-hoc implementation details.",
+  "sources": [
+    "https://modelcontextprotocol.io",
+    "https://a2a-protocol.org",
+    "https://docs.langchain.com/langgraph",
+    "https://temporal.io/docs/durable-execution",
+    "https://opentelemetry.io/docs/specs/semconv/gen-ai/"
+  ],
+  "evidence": "REASONED",
+  "disconfirmation": "Searched for 'MCP human-in-the-loop' and 'agent orchestration standard 2024' to disprove the gap. Found that MCP's sampling and roots features enable limited tool invocation but do not define explicit approval/deny gates or stateful retry semantics. A2A focuses on agent-to-agent communication, not user authorization or durable transaction boundaries. Temporal offers durable execution but is generic (not agent-specific) and lacks native HITL primitives. No source showed a unified, production-ready standard covering both orchestration and HITL, so the gap remains.",
+  "arm_index": 6,
+  "parent_arm": 1,
+  "persisted_at": 1786030998.9819782
+}

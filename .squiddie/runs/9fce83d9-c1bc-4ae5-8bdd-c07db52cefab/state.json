@@ -1,0 +1,17 @@
+{
+  "session_id": "9fce83d9-c1bc-4ae5-8bdd-c07db52cefab",
+  "sm": "packed",
+  "question": "Since May 2026, what materially better, production-ready patterns, standards, or tools have emerged for building AI-native command-line agents and supervised multi-agent systems? Evaluate what a public agent-builder like Felix should adopt now. Prioritize primary sources and concrete capabilities: agent protocol/runtime interoperability, durable orchestration, tool/CLI composition, structured outputs and contracts, evaluation/traceability, authority and human-in-the-loop gates. Give a short ranked recommendation with source links and explicitly distinguish mature adoption from experiments.",
+  "started_at": 1786030836.608877,
+  "updated_at": 1786031288.690503,
+  "arms_total": 10,
+  "arms_done": 10,
+  "arms_timed_out": [],
+  "arms_failed": [],
+  "findings": 10,
+  "source_urls": 38,
+  "partial": false,
+  "pack_path": "/Users/dshanklinbv/repos-eidos-agi/felix/.research/2026-08-06-since-may-2026-what-materially-better-production",
+  "plan_title": "smoke",
+  "plan_k": 2
+}
